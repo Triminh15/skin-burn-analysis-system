@@ -4,10 +4,14 @@
       <!-- Top Title Bar & Context Actions -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-[28px] font-bold text-black tracking-tight leading-tight">Kết quả phân tích lâm sàng</h1>
             <span id="badge-burn-degree-header" class="px-2.5 py-0.5 rounded-full text-[12px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
               Độ 2 (Partial Thickness)
+            </span>
+            <span id="badge-viewer-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[13px]">verified</span>
+              <span id="badge-viewer-status">Đạt chuẩn an toàn AI</span>
             </span>
           </div>
           <p class="text-[14px] text-[rgba(60,60,67,0.7)] mt-1 flex items-center gap-3 flex-wrap">
@@ -45,7 +49,7 @@
 
       <!-- CLINICAL RESULTS TAB SELECTOR (APPLE HIG 5-SEGMENT) -->
       <div class="w-full">
-        <div class="p-1 rounded-xl bg-[rgba(120,120,128,0.12)] inline-flex w-full max-w-3xl overflow-x-auto">
+        <div class="p-1 rounded-xl bg-[rgba(120,120,128,0.12)] flex w-full overflow-x-auto gap-1">
           <button onclick="switchResultTab('segmentation')" class="res-tab-btn active flex-1 py-2 px-3 rounded-lg bg-white text-black font-semibold text-[13px] shadow-xs text-center transition-all whitespace-nowrap" id="tab-btn-seg">
             1. Phân đoạn & Diện tích
           </button>
@@ -73,14 +77,14 @@
         <div class="lg:col-span-7 flex flex-col gap-3">
           
           <div class="relative w-full h-[500px] rounded-2xl bg-[#1C1C1E] overflow-hidden select-none flex items-center justify-center shadow-md border border-gray-800" id="viewer-container">
-            <!-- Mode 1: Split Slider -->
-            <div id="mode-split-container" class="relative w-full h-full flex items-center justify-center overflow-hidden">
-              <!-- Underneath: Original Image -->
-              <img id="img-slider-orig" src="" alt="Original Wound" class="absolute max-h-full max-w-full object-contain pointer-events-none">
+            <!-- Mode 1: Split Slider (clip-path keeps both layers 100% pixel-aligned) -->
+            <div id="mode-split-container" class="relative w-full h-full overflow-hidden">
+              <!-- Underneath (Right side): Original Image -->
+              <img id="img-slider-orig" src="" alt="Original Wound" class="absolute inset-0 w-full h-full object-contain pointer-events-none">
               
-              <!-- On top: Mask Overlay Layer with width clipped by slider -->
-              <div id="slider-mask-pane" class="absolute inset-0 overflow-hidden" style="width: 50%;">
-                <img id="img-slider-overlay" src="" alt="Overlay Wound" class="absolute h-full max-w-none object-contain pointer-events-none" style="width: 100%; height: 100%; object-fit: contain;">
+              <!-- On top (Left side): Mask Overlay Layer clipped cleanly by clip-path -->
+              <div id="slider-mask-pane" class="absolute inset-0 pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                <img id="img-slider-overlay" src="" alt="Overlay Wound" class="absolute inset-0 w-full h-full object-contain pointer-events-none">
               </div>
 
               <!-- Draggable Divider Line & Thumb -->
@@ -94,12 +98,20 @@
               <input type="range" id="split-range-input" min="0" max="100" value="50" oninput="onSplitSliderChange(this.value)" class="absolute inset-0 opacity-0 cursor-ew-resize z-30 split-slider">
             </div>
 
-            <!-- Mode 2: Static Single Image (when user clicks Contour / Overlay / ROI / Orig) -->
-            <img id="img-static-viewer" src="" alt="Clinical Visual" class="hidden max-h-full max-w-full object-contain pointer-events-none">
+            <!-- Mode 2: Static Single Image (scaled cleanly to fill stage) -->
+            <img id="img-static-viewer" src="" alt="Clinical Visual" class="hidden w-full h-full object-contain pointer-events-none">
+
+            <!-- Empty-state overlay when 0 px burn detected in overlay/uncertainty/roi tabs -->
+            <div id="viewer-empty-burn-notice" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-black/55 backdrop-blur-[2px] pointer-events-none p-6">
+              <div class="px-5 py-3.5 rounded-2xl bg-[#1C1C1E]/95 border border-white/15 text-center max-w-md shadow-xl">
+                <span class="material-symbols-outlined text-[28px] text-slate-300 block mb-1">hide_image</span>
+                <p id="viewer-empty-burn-text" class="text-[13px] font-semibold text-white">Không phát hiện vùng bỏng (0 px) để hiển thị lớp phủ.</p>
+              </div>
+            </div>
 
             <!-- Floating Top Controls HUD -->
-            <div class="absolute top-4 left-4 right-4 z-40 flex items-center justify-between pointer-events-none">
-              <div class="pointer-events-auto p-1 rounded-xl bg-[rgba(28,28,30,0.75)] backdrop-blur-md flex items-center gap-1 shadow-md border border-white/10 text-white">
+            <div class="absolute top-4 left-4 right-4 z-40 flex items-center justify-start pointer-events-none">
+              <div class="pointer-events-auto p-1 rounded-xl bg-[rgba(28,28,30,0.78)] backdrop-blur-md flex items-center gap-1 shadow-md border border-white/10 text-white flex-wrap">
                 <button onclick="setViewerDisplayMode('split')" id="btn-mode-split" class="px-3 py-1 rounded-lg bg-white/25 text-white font-semibold text-[12px] transition-all">
                   Thanh trượt
                 </button>
@@ -115,18 +127,16 @@
                 <button onclick="setViewerDisplayMode('orig')" id="btn-mode-orig" class="px-3 py-1 rounded-lg text-white/70 hover:text-white font-medium text-[12px] transition-all">
                   Ảnh gốc
                 </button>
-              </div>
-
-              <div class="pointer-events-auto px-2.5 py-1 rounded-lg bg-emerald-700/80 text-white font-semibold text-[11px] backdrop-blur-md flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">verified</span>
-                <span>IoU: 94.2%</span>
+                <button onclick="setViewerDisplayMode('uncertainty')" id="btn-mode-uncertainty" class="px-3 py-1 rounded-lg text-white/70 hover:text-white font-medium text-[12px] transition-all">
+                  Bất định biên
+                </button>
               </div>
             </div>
 
-            <!-- Bottom Floating Caption -->
-            <div class="absolute bottom-3 left-4 right-4 z-40 flex items-center justify-between text-white/80 text-[11px] pointer-events-none">
-              <span class="px-2 py-0.5 rounded bg-black/50 backdrop-blur-md">Chế độ Đường viền: Xanh lam = Vùng da bộ phận · Vàng = Vết bỏng · Xanh lá = ROI</span>
-              <span class="px-2 py-0.5 rounded bg-black/50 backdrop-blur-md font-mono" id="viewer-res-dim">-- × -- px</span>
+            <!-- Bottom Floating Caption (Dynamic per mode) -->
+            <div class="absolute bottom-3 left-4 right-4 z-40 flex items-center justify-between text-white/85 text-[11px] pointer-events-none gap-2">
+              <span id="viewer-bottom-caption" class="px-2.5 py-0.5 rounded bg-black/60 backdrop-blur-md">Thanh trượt: Trái = Vùng bỏng AI khoanh · Phải = Ảnh gốc</span>
+              <span class="px-2 py-0.5 rounded bg-black/60 backdrop-blur-md font-mono shrink-0" id="viewer-res-dim">-- × -- px</span>
             </div>
 
           </div>
@@ -148,7 +158,7 @@
               <div class="flex items-center justify-between p-3.5 bg-white">
                 <div class="flex flex-col">
                   <span class="text-[13px] font-medium text-gray-900">Số pixel vết bỏng</span>
-                  <span class="text-[11px] text-gray-500">Mặt nạ nhị phân U-Net (Binary Mask)</span>
+                  <span class="text-[11px] text-gray-500">Diện tích vùng tổn thương AI khoanh được</span>
                 </div>
                 <span id="metric-burn-pixels" class="text-[15px] font-bold text-gray-900 tabular-nums">25.660 px</span>
               </div>
@@ -186,9 +196,25 @@
                   <span class="text-[14px] font-bold text-blue-950">Chuẩn hóa % TBSA cơ thể</span>
                   <span id="metric-body-part-name" class="text-[11px] text-blue-800 font-medium">Theo Quy tắc Bàn tay 1%</span>
                   <span id="metric-tbsa-formula" class="text-[10.5px] text-blue-600/90 mt-0.5">60,0% da × 1% (Bàn tay) = 0,6% TBSA</span>
+                  <span id="metric-tbsa-interval" class="hidden text-[11px] text-indigo-700 font-semibold mt-1">Khoảng tin cậy 5-Fold: --</span>
                 </div>
                 <span id="metric-tbsa-pct" class="text-[22px] font-extrabold text-blue-700 tabular-nums shrink-0">0,6 %</span>
               </div>
+
+              <!-- Row 6: Quick Classification Confidence & R-EDL Uncertainty Summary -->
+              <div class="flex items-center justify-between p-3.5 bg-white">
+                <div class="flex flex-col pr-2">
+                  <span class="text-[13px] font-semibold text-gray-900">Độ tin cậy &amp; An toàn AI</span>
+                  <span id="tab1-edl-summary" class="text-[11px] text-gray-500">u = -- · Ngưỡng τ₈₅% = 0.1180</span>
+                </div>
+                <span id="tab1-confidence-badge" class="text-[14px] font-bold text-orange-600 tabular-nums shrink-0">-- %</span>
+              </div>
+            </div>
+
+            <!-- Borderline 10% TBSA Spatial Uncertainty Warning -->
+            <div id="box-borderline-10pct-warning" class="hidden p-3 rounded-xl bg-red-50 border border-red-300 text-[12px] text-red-950 leading-relaxed flex items-start gap-2">
+              <span class="material-symbols-outlined text-[18px] text-red-600 shrink-0 mt-0.5">warning</span>
+              <span id="text-borderline-10pct-warning"></span>
             </div>
 
             <!-- Close-up Framing Clinical Warning (if detected) -->
@@ -230,7 +256,7 @@
           <div class="inset-grouped p-6 flex flex-col gap-5">
             <div class="flex items-center justify-between border-b pb-4 border-gray-100">
               <div>
-                <span class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider block">Phân loại mô hình AI ResNet-34</span>
+                <span class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider block">Đánh giá cấp độ sâu tổn thương</span>
                 <h2 id="card-degree-title" class="text-[24px] font-extrabold text-gray-900 mt-1">Độ 2 (Partial Thickness - Bỏng trung bì)</h2>
               </div>
               <div id="badge-degree-hero" class="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-[22px] shadow-xs">
@@ -238,14 +264,21 @@
               </div>
             </div>
 
-            <!-- Softmax Confidence Bar -->
+            <!-- Confidence & Uncertainty -->
             <div>
               <div class="flex justify-between items-center text-[13px] mb-1.5 font-medium">
-                <span class="text-gray-700">Độ tin cậy chẩn đoán (Softmax Certainty)</span>
+                <span class="text-gray-700">Độ tin cậy chẩn đoán AI</span>
                 <span id="metric-confidence" class="font-bold text-orange-600 tabular-nums">94,8 %</span>
               </div>
               <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
                 <div id="bar-confidence" class="h-full bg-orange-500 rounded-full" style="width: 94.8%;"></div>
+              </div>
+              <div id="box-edl-uncertainty-metrics" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[12px]">
+                <div class="flex flex-col">
+                  <span class="font-semibold text-slate-800">Chỉ số độ bất định AI (u)</span>
+                  <span id="text-edl-gate-detail" class="text-[11px] text-slate-500">Ngưỡng phân luồng an toàn τ₈₅% = 0.1180</span>
+                </div>
+                <span id="badge-edl-u-value" class="px-2.5 py-1 rounded-lg font-bold tabular-nums bg-emerald-100 text-emerald-800">u = --</span>
               </div>
             </div>
 
@@ -294,11 +327,11 @@
 
           <!-- Medical Image ROI Cropped View -->
           <div class="inset-grouped p-4 flex flex-col gap-3">
-            <span class="text-[13px] font-semibold text-gray-700 uppercase tracking-wide">Vùng cắt ROI tổn thương đầu vào ResNet-34</span>
+            <span class="text-[13px] font-semibold text-gray-700 uppercase tracking-wide">Ảnh cận cảnh vùng tổn thương đã trích xuất</span>
             <div class="w-full h-48 bg-[#1C1C1E] rounded-xl overflow-hidden flex items-center justify-center border border-gray-800">
-              <img id="img-roi-display" src="" alt="ROI Crop" class="max-h-full max-w-full object-contain">
+              <img id="img-roi-display" src="" alt="ROI Crop" class="w-full h-full object-contain">
             </div>
-            <p class="text-[12px] text-gray-500 text-center">Ảnh ROI chuẩn hóa 224 × 224 px được trích xuất từ ranh giới Bounding Box của U-Net</p>
+            <p class="text-[12px] text-gray-500 text-center">Vùng tổn thương được hệ thống tự động cắt chuẩn hóa để đánh giá độ sâu</p>
           </div>
 
         </div>
@@ -311,7 +344,7 @@
 
             <div class="flex flex-col gap-3.5 text-[13px] text-gray-700 leading-relaxed">
               <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200/60" id="box-pathology-desc">
-                <strong class="font-bold text-orange-950 block mb-1">Tổn thương lớp trung bì (Dermis):</strong>
+                <strong id="text-pathology-heading" class="font-bold text-orange-950 block mb-1">Tổn thương lớp trung bì (Dermis):</strong>
                 <p id="text-pathology-detail">
                   Xuất hiện các bọng nước chứa dịch huyết tương màu vàng chanh. Nền vết bỏng màu hồng ướt, nhạy cảm đau dữ dội khi chạm vào do các đầu mút thần kinh cảm giác bị kích thích trực tiếp.
                 </p>
@@ -335,8 +368,8 @@
 
             <!-- Doctor Note Box -->
             <div class="mt-2 p-3 rounded-xl bg-gray-50 border border-gray-200 text-[12px] text-gray-600">
-              <strong class="text-gray-900 block mb-0.5">Khuyến cáo bác sĩ:</strong>
-              Giữ nguyên vẹn màng bọng nước. Dùng băng vô khuẩn tẩm kem Silvadene 1% hoặc gạc mỡ kháng sinh để hỗ trợ quá trình biểu mô hóa tự nhiên.
+              <strong class="text-gray-900 block mb-0.5">Khuyến cáo lâm sàng:</strong>
+              <span id="text-doctor-note">Giữ nguyên vẹn màng bọng nước. Dùng băng vô khuẩn tẩm kem Silvadene 1% hoặc gạc mỡ kháng sinh để hỗ trợ quá trình biểu mô hóa tự nhiên.</span>
             </div>
 
           </div>
@@ -356,16 +389,13 @@
           
           <div class="relative w-full h-[500px] rounded-2xl bg-[#1C1C1E] overflow-hidden select-none flex items-center justify-center shadow-md border border-gray-800">
             <!-- Heatmap Image -->
-            <img id="img-gradcam-display" src="" alt="Grad-CAM Heatmap" class="max-h-full max-w-full object-contain pointer-events-none">
+            <img id="img-gradcam-display" src="" alt="Grad-CAM Heatmap" class="w-full h-full object-contain pointer-events-none">
 
             <!-- Floating Top HUD -->
             <div class="absolute top-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
               <div class="px-3 py-1.5 rounded-xl bg-[rgba(28,28,30,0.78)] backdrop-blur-md text-white font-medium text-[12px] flex items-center gap-2 border border-white/10 shadow-xs">
                 <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                <span>Grad-CAM Activation: Layer4 (Conv5_x)</span>
-              </div>
-              <div class="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white/90 text-[11px] font-mono">
-                ResNet-34 Feature Map
+                <span>Bản đồ nhiệt vùng tập trung của AI</span>
               </div>
             </div>
 
@@ -385,8 +415,7 @@
 
             <!-- Bottom Floating Description -->
             <div class="absolute bottom-3 left-4 right-4 z-20 flex justify-between items-center text-white/80 text-[11px] pointer-events-none">
-              <span class="px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md">Vùng màu đỏ cam thể hiện trọng tâm nơ-ron kích hoạt mạnh nhất</span>
-              <span class="px-2 py-0.5 rounded bg-black/60 backdrop-blur-md font-mono">Softmax Score: 0.948</span>
+              <span class="px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md">Vùng màu đỏ/cam thể hiện khu vực tổn thương tác động mạnh nhất đến kết luận</span>
             </div>
           </div>
 
@@ -403,30 +432,30 @@
 
             <div class="flex flex-col gap-3 text-[13px] text-gray-700 leading-relaxed">
               <p>
-                <strong>Bản đồ kích hoạt Gradient (Grad-CAM):</strong> Sử dụng gradient dòng chảy ngược tại tầng tích chập cuối cùng (<code>conv5_x</code>) của mạng ResNet-34 để định vị các điểm ảnh có ảnh hưởng quyết định đến phân loại cấp độ bỏng.
+                <strong>Bản đồ nhiệt giải thích (Grad-CAM):</strong> Hiển thị trực quan những vùng da tổn thương có ảnh hưởng lớn nhất đến quyết định phân loại mức độ bỏng của hệ thống.
               </p>
 
               <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200/60 text-blue-900">
-                <strong class="font-bold block mb-1">Phát hiện trọng tâm lâm sàng:</strong>
-                <p>
-                  Mô hình tập trung kích hoạt mạnh nhất (vùng đỏ) tại các bọng nước vỡ rỉ dịch và vùng bờ ranh giới mô xung huyết viêm đỏ, phản ánh chính xác triệu chứng điển hình của bỏng độ II.
+                <strong class="font-bold block mb-1">Cách đọc bản đồ nhiệt:</strong>
+                <p id="text-gradcam-summary">
+                  Vùng đỏ/vàng thể hiện các đặc trưng bệnh học (ban đỏ, bọng nước hoặc mô hoại tử) đóng góp mạnh nhất vào kết quả đánh giá độ sâu; vùng xanh/tím ít tác động.
                 </p>
               </div>
 
               <div class="inset-item px-0">
-                <span class="text-gray-600">Độ tập trung vào tổn thương:</span>
-                <span class="font-bold text-emerald-700">96,4% trên vùng vết thương</span>
+                <span class="text-gray-600">Phương pháp giải thích:</span>
+                <span class="font-bold text-emerald-700">Grad-CAM (AI giải thích được)</span>
               </div>
 
               <div class="inset-item px-0">
-                <span class="text-gray-600">Nhiễu nền phông ảnh:</span>
-                <span class="font-bold text-gray-900">&lt; 3,6% (Không bị ảnh hưởng nền)</span>
+                <span class="text-gray-600">Mục tiêu kiểm chứng:</span>
+                <span class="font-bold text-gray-900">Xác nhận AI tập trung đúng vùng da bỏng</span>
               </div>
             </div>
 
             <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-[12px] text-gray-600">
               <strong class="text-gray-900 block mb-0.5">Giá trị lâm sàng:</strong>
-              Giúp bác sĩ xác thực mô hình không bị "học vẹt" từ các chi tiết ngoại cảnh (như màu găng tay, vải trải giường hay thước đo) mà thực sự tập trung vào vùng bệnh học của da.
+              Giúp bác sĩ xác thực hệ thống không bị nhầm lẫn bởi các chi tiết ngoại cảnh (như quần áo, phông nền hay vật thể xung quanh) mà thực sự tập trung vào vùng tổn thương da.
             </div>
 
           </div>
@@ -453,6 +482,7 @@
               </div>
               <div class="text-right">
                 <span id="parkland-total-ml" class="text-[28px] font-extrabold text-[#007AFF] tabular-nums block">1.243 ml</span>
+                <span id="parkland-interval-label" class="hidden text-[11.5px] font-semibold text-indigo-700 block">Khoảng bất định 5-Fold: --</span>
                 <span id="parkland-fluid-type-label" class="text-[12px] text-gray-500 font-medium">Dung dịch Ringer Lactate</span>
               </div>
             </div>
@@ -466,6 +496,9 @@
             <div id="parkland-indication-alert" class="p-3.5 rounded-xl border text-[13px] leading-relaxed hidden">
               <!-- Dynamically populated by viewer.js -->
             </div>
+
+            <!-- Clinical Safety Guardrails (Late >=8h, Borderline 10%, Pediatric Holliday-Segar) -->
+            <div id="box-parkland-safety-notes" class="hidden flex flex-col gap-2 text-[12.5px] leading-relaxed"></div>
 
             <!-- Inset Phase Division -->
             <div id="parkland-phase-container" class="bg-gray-50 rounded-xl overflow-hidden divide-y divide-gray-200/60 border border-gray-200/60">
@@ -603,46 +636,25 @@
           </div>
 
           <div class="inset-grouped p-6 flex flex-col gap-4">
-            <h3 class="text-[18px] font-bold text-gray-900 border-b pb-3 border-gray-100 flex items-center gap-2">
-              <span class="material-symbols-outlined text-emerald-600 text-[22px]">healing</span>
-              <span>Phác đồ Chăm sóc & Điều trị Vết bỏng Chuẩn Bộ Y tế</span>
-            </h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 border-gray-100">
+              <h3 class="text-[18px] font-bold text-gray-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-600 text-[22px]">healing</span>
+                <span id="tab5-protocol-title">Phác đồ Chăm sóc & Điều trị Vết bỏng Chuẩn Bộ Y tế</span>
+              </h3>
+              <span id="tab5-protocol-badge" class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Truy xuất KB Y khoa
+              </span>
+            </div>
 
-            <!-- 4-step care plan -->
-            <div class="space-y-4 text-[13px] text-gray-700">
-              
-              <div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[13px] shrink-0 mt-0.5">1</div>
-                <div>
-                  <strong class="text-gray-900 font-bold text-[14px] block mb-1">Làm sạch & Sát trùng nhẹ nhàng:</strong>
-                  <p class="leading-relaxed">Rửa nhẹ nhàng bề mặt tổn thương bằng dung dịch Nước muối sinh lý NaCl 0.9% hoặc dung dịch Betadine pha loãng 1/10. Dùng gạc mềm thấm khô, không chà xát mạnh làm trợt biểu mô non.</p>
-                </div>
-              </div>
+            <!-- Source Grounding Citation Bar -->
+            <div id="tab5-protocol-source" class="px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-200/70 text-[11.5px] text-blue-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0">menu_book</span>
+              <span>Nguồn: PHAC_DO_DIEU_TRI_BONG_RAG.md (Bộ Y tế QĐ 635/QĐ-BYT, Viện Bỏng QG, ABA, NHS)</span>
+            </div>
 
-              <div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-red-50 border border-red-200">
-                <div class="w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-[13px] shrink-0 mt-0.5">2</div>
-                <div>
-                  <strong class="text-red-950 font-bold text-[14px] block mb-1">Xử trí Bọng nước (Phỏng nước):</strong>
-                  <p class="text-red-900 leading-relaxed"><strong>TUYỆT ĐỐI KHÔNG TỰ Ý CHỌC VỠ BỌNG NƯỚC.</strong> Lớp da bóng nước là màng sinh học vô trùng che chở trung bì. Chỉ chọc hút dịch bằng kim vô trùng khi bóng nước quá căng hoặc dịch chuyển màu đục nghi nhiễm trùng.</p>
-                </div>
-              </div>
-
-              <div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[13px] shrink-0 mt-0.5">3</div>
-                <div>
-                  <strong class="text-gray-900 font-bold text-[14px] block mb-1">Thuốc bôi tại chỗ & Băng bó:</strong>
-                  <p class="leading-relaxed">Thoa lớp kem mỏng <strong>Silver Sulfadiazine 1% (Silvadene)</strong> hoặc kem mỡ Panthenol. Phủ gạc vô trùng không dính (Urgotul / Bactigras), băng nhẹ nhàng không siết chặt.</p>
-                </div>
-              </div>
-
-              <div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[13px] shrink-0 mt-0.5">4</div>
-                <div>
-                  <strong class="text-gray-900 font-bold text-[14px] block mb-1">Phục hồi chức năng & Chống co rút sẹo:</strong>
-                  <p class="leading-relaxed">Kê cao chi tổn thương để giảm phù nề. Bắt đầu tập vận động nhẹ nhàng các khớp liên quan sau 48 giờ. Khi vết thương liền sẹo, sử dụng gel silicone bôi sẹo và băng ép chống sẹo lồi.</p>
-                </div>
-              </div>
-
+            <!-- Dynamic care plan steps populated from grounded RAG KB -->
+            <div id="tab5-protocol-steps" class="space-y-4 text-[13px] text-gray-700">
+              <!-- Populated dynamically by viewer.js -->
             </div>
 
           </div>
@@ -654,19 +666,8 @@
               <span class="material-symbols-outlined text-amber-500 text-[20px]">restaurant</span>
               <span>Dinh dưỡng phục hồi</span>
             </h4>
-            <ul class="text-[13px] text-gray-700 space-y-2 leading-relaxed">
-              <li class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-green-600 text-[16px] shrink-0 mt-0.5">check</span>
-                <span><strong>Giàu Protein (1.5 - 2g/kg/ngày):</strong> Thịt nạc, trứng, cá, sữa để tái tạo mô biểu bì.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-green-600 text-[16px] shrink-0 mt-0.5">check</span>
-                <span><strong>Vitamin C & Kẽm:</strong> Cam, bưởi, ớt chuông giúp tổng hợp collagen lành sẹo nhanh.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-red-500 text-[16px] shrink-0 mt-0.5">close</span>
-                <span><strong>Hạn chế:</strong> Rượu bia, thuốc lá, đồ cay nóng gây kích ứng mạch máu.</span>
-              </li>
+            <ul id="tab5-nutrition-list" class="text-[13px] text-gray-700 space-y-2 leading-relaxed">
+              <!-- Populated dynamically by viewer.js -->
             </ul>
           </div>
         </div>

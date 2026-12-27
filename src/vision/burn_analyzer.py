@@ -382,12 +382,42 @@ class BurnAnalyzer:
             raise RuntimeError("Chưa nạp được mô hình phân loại nào.")
 
         box = get_burn_bounding_box(mask, padding_ratio=0.15)
+        is_edl = (self.cls_cfg.get("loss_type", "softmax") == "edl")
+        u_thresh = float(self.cls_cfg.get("uncertainty_threshold", 0.1180))
+
+        # Chốt chặn an toàn 0 px: nếu Giai đoạn 1 không phát hiện vết bỏng nào -> DỪNG, không đưa ảnh nền/OOD sang GĐ2 đoán bừa
+        if box is None:
+            fallback_roi = crop_roi(image_rgb, None, target_size=(224, 224), make_square=True)
+            return {
+                "no_burn_detected": True,
+                "predicted_class_id": -1,
+                "predicted_degree": "Không phát hiện vết bỏng",
+                "confidence": 0.0,
+                "epistemic_uncertainty": 1.0,
+                "uncertainty_threshold": round(u_thresh, 4) if is_edl else None,
+                "ensemble_size": len(active_cls_models),
+                "is_edl": is_edl,
+                "is_abstaining": True,
+                "ethical_status": "NO_BURN",
+                "abstain_message": (
+                    "Giai đoạn 1 (5-Fold U-Net) không phát hiện vùng tổn thương bỏng nào (0 px). "
+                    "Ảnh đầu vào có thể là da lành hoặc ảnh ngoài miền phân phối (OOD). "
+                    "Hệ thống dừng phân loại độ sâu và không tính phác đồ truyền dịch."
+                ),
+                "probabilities": {
+                    "Độ 1 (Superficial)": 0.0,
+                    "Độ 2 (Partial Thickness)": 0.0,
+                    "Độ 3 (Full Thickness)": 0.0,
+                },
+                "bounding_box": None,
+                "roi_image": fallback_roi,
+                "gradcam_image": None,
+            }
+
         roi_img = crop_roi(image_rgb, box, target_size=(224, 224), make_square=True)
         transformed = self.cls_transform(image=roi_img)["image"].unsqueeze(0).to(self.device)
 
-        is_edl = (self.cls_cfg.get("loss_type", "softmax") == "edl")
         edl_act = self.cls_cfg.get("edl_activation", "exp")
-        u_thresh = float(self.cls_cfg.get("uncertainty_threshold", 0.1180))
         deg3_c3 = float(self.cls_cfg.get("deg3_cost_c3", 1.0))
 
         with torch.no_grad():
@@ -453,6 +483,7 @@ class BurnAnalyzer:
             pass
 
         return {
+            "no_burn_detected": False,
             "predicted_class_id": pred_idx,
             "predicted_degree": CLASS_NAMES[pred_idx],
             "confidence": conf_pct,

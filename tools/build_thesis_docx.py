@@ -1,43 +1,52 @@
 """
 Script: tools/build_thesis_docx.py
-Mục đích: Tự động khởi tạo và biên soạn toàn diện Báo cáo Đồ án Môn học CS406
-          Hệ thống Phân tích Vết bỏng Đa phương thái (Skin Burn Analysis System)
-          định dạng Microsoft Word (.docx) chuyên nghiệp, chuẩn mực học thuật.
+Mục đích: Biên soạn tự động Báo cáo Khoa học Đồ án Môn học CS406 (Xử lý ảnh và Ứng dụng)
+          ra định dạng Microsoft Word (.docx) chuẩn bài báo / khóa luận khoa học tiếng Việt.
+Đầu ra: d:/burn_analysis/Bao_Cao_Khoa_Hoc_CS406.docx
 """
 
 import os
 import sys
-import docx
+from typing import List, Sequence
+
+if sys.platform.startswith("win"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor, Cm
+from docx.shared import Pt, RGBColor, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-def set_cell_background(cell, hex_color):
-    """Đặt màu nền cho một ô trong bảng."""
+
+def set_cell_background(cell, hex_color: str):
     shading_elm = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
     cell._tc.get_or_add_tcPr().append(shading_elm)
 
-def set_cell_margins(cell, top=100, bottom=100, left=150, right=150):
-    """Đặt khoảng đệm lề (padding) cho một ô trong bảng (đơn vị dxa, 1 pt = 20 dxa)."""
+
+def set_cell_margins(cell, top=85, bottom=85, left=120, right=120):
     tcPr = cell._tc.get_or_add_tcPr()
-    tcMar = OxmlElement('w:tcMar')
-    for m, val in [('w:top', top), ('w:bottom', bottom), ('w:left', left), ('w:right', right)]:
+    tcMar = OxmlElement("w:tcMar")
+    for m, val in [("w:top", top), ("w:bottom", bottom), ("w:left", left), ("w:right", right)]:
         node = OxmlElement(m)
-        node.set(qn('w:w'), str(val))
-        node.set(qn('w:type'), 'dxa')
+        node.set(qn("w:w"), str(val))
+        node.set(qn("w:type"), "dxa")
         tcMar.append(node)
     tcPr.append(tcMar)
 
-def set_table_borders(table, color="CBD5E1", sz="4", val="single"):
-    """Đặt đường viền thanh mảnh, trang nhã cho toàn bộ bảng."""
+
+def set_table_borders(table, color="94A3B8", sz="4", val="single"):
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>\n'
-        f'  <w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>\n'
-        f'  <w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>\n'
+        f'  <w:top w:val="{val}" w:sz="8" w:space="0" w:color="1E293B"/>\n'
+        f'  <w:bottom w:val="{val}" w:sz="8" w:space="0" w:color="1E293B"/>\n'
         f'  <w:left w:val="none"/>\n'
         f'  <w:right w:val="none"/>\n'
         f'  <w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>\n'
@@ -46,1168 +55,1147 @@ def set_table_borders(table, color="CBD5E1", sz="4", val="single"):
     )
     tblPr.append(borders)
 
-def add_callout_box(doc, text, title="GHI CHÚ LÂM SÀNG & HỌC THUẬT QUAN TRỌNG"):
-    """Tạo hộp thông báo nổi bật có viền trái và nền nhạt."""
+
+def add_academic_note_box(doc: Document, text: str, title: str = "Ghi chú phương pháp"):
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
     tbl.columns[0].width = Cm(16.0)
-    
+
     cell = tbl.cell(0, 0)
-    set_cell_background(cell, "F1F5F9")
-    set_cell_margins(cell, top=140, bottom=140, left=200, right=160)
-    
-    # Border trái dày 24 (3pt) màu xanh #1E3A8A
+    set_cell_background(cell, "F8FAFC")
+    set_cell_margins(cell, top=115, bottom=115, left=175, right=145)
+
     tcPr = cell._tc.get_or_add_tcPr()
     borders = parse_xml(
         f'<w:tcBorders {nsdecls("w")}>\n'
-        f'  <w:top w:val="none"/>\n'
-        f'  <w:left w:val="single" w:sz="24" w:space="0" w:color="1E3A8A"/>\n'
-        f'  <w:bottom w:val="none"/>\n'
-        f'  <w:right w:val="none"/>\n'
+        f'  <w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>\n'
+        f'  <w:left w:val="single" w:sz="20" w:space="0" w:color="1E3A8A"/>\n'
+        f'  <w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>\n'
+        f'  <w:right w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>\n'
         f'</w:tcBorders>'
     )
     tcPr.append(borders)
-    
+
     p = cell.paragraphs[0]
     p.paragraph_format.space_before = Pt(2)
-    p.paragraph_format.space_after = Pt(4)
-    run_t = p.add_run(f"📌 {title}\n")
-    run_t.font.name = 'Times New Roman'
-    run_t.font.size = Pt(11)
-    run_t.font.bold = True
-    run_t.font.color.rgb = RGBColor(30, 58, 138)
-    
-    run_b = p.add_run(text)
-    run_b.font.name = 'Times New Roman'
-    run_b.font.size = Pt(11)
-    run_b.font.italic = True
-    run_b.font.color.rgb = RGBColor(51, 65, 85)
-    
-    p_after = doc.add_paragraph()
-    p_after.paragraph_format.space_before = Pt(0)
-    p_after.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.line_spacing = 1.25
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
-def create_full_report():
+    r_title = p.add_run(f"{title}: ")
+    r_title.font.name = "Times New Roman"
+    r_title.font.size = Pt(11.5)
+    r_title.font.bold = True
+    r_title.font.color.rgb = RGBColor(30, 58, 138)
+
+    r_body = p.add_run(text)
+    r_body.font.name = "Times New Roman"
+    r_body.font.size = Pt(11.5)
+    r_body.font.color.rgb = RGBColor(30, 41, 59)
+
+    sp = doc.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
+
+
+def build_styled_table(
+    doc: Document,
+    headers: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    col_widths_cm: Sequence[float],
+    bold_rows: Sequence[int] = (),
+    section_rows: Sequence[int] = (),
+    left_align_cols: Sequence[int] = (0,),
+):
+    tbl = doc.add_table(rows=len(rows) + 1, cols=len(headers))
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    set_table_borders(tbl)
+
+    for c_i, w_cm in enumerate(col_widths_cm):
+        tbl.columns[c_i].width = Cm(w_cm)
+
+    for c_i, h_text in enumerate(headers):
+        cell = tbl.cell(0, c_i)
+        cell.width = Cm(col_widths_cm[c_i])
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        set_cell_background(cell, "1E3A8A")
+        set_cell_margins(cell, 85, 85, 85, 85)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_i in left_align_cols else WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(1)
+        p.paragraph_format.space_after = Pt(1)
+        r = p.add_run(h_text)
+        r.bold = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(10.8)
+        r.font.color.rgb = RGBColor(255, 255, 255)
+
+    for r_i, row_vals in enumerate(rows):
+        is_sec = r_i in section_rows
+        is_bold = r_i in bold_rows
+        bg_hex = "E2E8F0" if is_sec else ("EFF6FF" if is_bold else ("FFFFFF" if r_i % 2 == 0 else "F8FAFC"))
+        for c_i, val in enumerate(row_vals):
+            cell = tbl.cell(r_i + 1, c_i)
+            cell.width = Cm(col_widths_cm[c_i])
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            set_cell_background(cell, bg_hex)
+            set_cell_margins(cell, 70, 70, 85, 85)
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT if (c_i in left_align_cols or is_sec) else WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(1)
+            p.paragraph_format.space_after = Pt(1)
+            r = p.add_run(str(val))
+            r.bold = is_bold or is_sec
+            r.italic = is_sec
+            r.font.name = "Times New Roman"
+            r.font.size = Pt(10.8)
+            r.font.color.rgb = RGBColor(15, 23, 42)
+
+    sp = doc.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(6)
+    return tbl
+
+
+def add_page_number_footer(section):
+    section.different_first_page_header_footer = True
+    footer = section.footer
+    p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(0)
+
+    def _append_field(run, field_name: str):
+        fld_begin = OxmlElement("w:fldChar")
+        fld_begin.set(qn("w:fldCharType"), "begin")
+        instr = OxmlElement("w:instrText")
+        instr.set(qn("xml:space"), "preserve")
+        instr.text = f" {field_name} "
+        fld_sep = OxmlElement("w:fldChar")
+        fld_sep.set(qn("w:fldCharType"), "separate")
+        fld_end = OxmlElement("w:fldChar")
+        fld_end.set(qn("w:fldCharType"), "end")
+        run._r.append(fld_begin)
+        run._r.append(instr)
+        run._r.append(fld_sep)
+        run._r.append(fld_end)
+
+    for text_part, field_code in [("Trang ", None), ("", "PAGE"), (" / ", None), ("", "NUMPAGES")]:
+        r = p.add_run(text_part)
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(10.5)
+        r.font.color.rgb = RGBColor(71, 85, 105)
+        if field_code:
+            _append_field(r, field_code)
+
+
+def create_scientific_report(output_path: str):
     doc = Document()
-    
-    # Cấu hình lề trang chuẩn đóng gáy luận văn (Left 3.0cm, Right 2.0cm, Top 2.0cm, Bottom 2.0cm)
-    sections = doc.sections
-    for section in sections:
+
+    for section in doc.sections:
         section.top_margin = Cm(2.0)
         section.bottom_margin = Cm(2.0)
         section.left_margin = Cm(3.0)
         section.right_margin = Cm(2.0)
         section.page_width = Cm(21.0)
         section.page_height = Cm(29.7)
-        
-    # Cấu hình Normal Style mặc định
-    normal_style = doc.styles['Normal']
-    normal_font = normal_style.font
-    normal_font.name = 'Times New Roman'
-    normal_font.size = Pt(12)
-    normal_font.color.rgb = RGBColor(15, 23, 42)
+        add_page_number_footer(section)
+
+    normal_style = doc.styles["Normal"]
+    normal_style.font.name = "Times New Roman"
+    normal_style.font.size = Pt(12)
+    normal_style.font.color.rgb = RGBColor(15, 23, 42)
     normal_style.paragraph_format.line_spacing = 1.3
     normal_style.paragraph_format.space_after = Pt(6)
     normal_style.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
-    def add_p(text, bold_prefix="", italic=False, space_after=6, space_before=0, align=WD_ALIGN_PARAGRAPH.JUSTIFY):
+    for s_name, f_size, rgb in [
+        ("Heading 1", 14, (30, 58, 138)),
+        ("Heading 2", 12.5, (15, 60, 120)),
+        ("Heading 3", 12, (30, 41, 59)),
+    ]:
+        st = doc.styles[s_name]
+        st.font.name = "Times New Roman"
+        st.font.size = Pt(f_size)
+        st.font.bold = True
+        st.font.color.rgb = RGBColor(*rgb)
+
+    fig_counter = [0]
+
+    def add_p(text: str, bold_prefix: str = "", italic: bool = False, space_after: float = 6, align=WD_ALIGN_PARAGRAPH.JUSTIFY):
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(space_before)
+        p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(space_after)
         p.paragraph_format.line_spacing = 1.3
         p.paragraph_format.alignment = align
         if bold_prefix:
-            r_pre = p.add_run(bold_prefix)
-            r_pre.bold = True
-            r_pre.font.name = 'Times New Roman'
-            r_pre.font.size = Pt(12)
-        r_text = p.add_run(text)
-        r_text.italic = italic
-        r_text.font.name = 'Times New Roman'
-        r_text.font.size = Pt(12)
+            rp = p.add_run(bold_prefix)
+            rp.bold = True
+            rp.font.name = "Times New Roman"
+            rp.font.size = Pt(12)
+        rt = p.add_run(text)
+        rt.italic = italic
+        rt.font.name = "Times New Roman"
+        rt.font.size = Pt(12)
         return p
 
-    def add_h1(text):
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(16)
-        p.paragraph_format.space_after = Pt(8)
-        p.paragraph_format.keep_with_next = True
-        run = p.add_run(text)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(14)
-        run.font.color.rgb = RGBColor(30, 58, 138) # Deep Blue
+    def add_bullet(bold_lead: str, text: str):
+        p = doc.add_paragraph(style="List Bullet")
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.28
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        if bold_lead:
+            rb = p.add_run(bold_lead)
+            rb.bold = True
+            rb.font.name = "Times New Roman"
+            rb.font.size = Pt(12)
+        rt = p.add_run(text)
+        rt.font.name = "Times New Roman"
+        rt.font.size = Pt(12)
         return p
 
-    def add_h2(text):
+    def add_formula(formula_text: str):
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(12)
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(6)
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(formula_text)
+        r.italic = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(11.5)
+        r.font.color.rgb = RGBColor(30, 41, 59)
+        return p
+
+    def add_h1(text: str):
+        p = doc.add_paragraph(style="Heading 1")
+        p.paragraph_format.space_before = Pt(14)
         p.paragraph_format.space_after = Pt(6)
         p.paragraph_format.keep_with_next = True
-        run = p.add_run(text)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(13)
-        run.font.color.rgb = RGBColor(3, 105, 161) # Ocean Blue
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        r = p.add_run(text)
+        r.bold = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(14)
+        r.font.color.rgb = RGBColor(30, 58, 138)
         return p
 
-    def add_h3(text):
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(8)
+    def add_h2(text: str):
+        p = doc.add_paragraph(style="Heading 2")
+        p.paragraph_format.space_before = Pt(10)
         p.paragraph_format.space_after = Pt(4)
         p.paragraph_format.keep_with_next = True
-        run = p.add_run(text)
-        run.bold = True
-        run.italic = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(12)
-        run.font.color.rgb = RGBColor(51, 65, 85) # Slate Gray
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        r = p.add_run(text)
+        r.bold = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(12.5)
+        r.font.color.rgb = RGBColor(15, 60, 120)
         return p
 
-    def add_caption(text, is_table=False):
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(4 if is_table else 4)
-        p.paragraph_format.space_after = Pt(6 if is_table else 10)
-        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    def add_h3(text: str):
+        p = doc.add_paragraph(style="Heading 3")
+        p.paragraph_format.space_before = Pt(8)
+        p.paragraph_format.space_after = Pt(3)
         p.paragraph_format.keep_with_next = True
-        run = p.add_run(text)
-        run.bold = True
-        run.italic = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(11)
-        run.font.color.rgb = RGBColor(71, 85, 105)
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        r = p.add_run(text)
+        r.bold = True
+        r.italic = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(12)
+        r.font.color.rgb = RGBColor(30, 41, 59)
         return p
 
-    # ==============================================================================
-    # 1. TRANG BÌA (COVER PAGE)
-    # ==============================================================================
+    def add_caption(text: str, is_table: bool = False):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(4 if is_table else 8)
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if is_table:
+            p.paragraph_format.keep_with_next = True
+        r = p.add_run(text)
+        r.bold = True
+        r.italic = True
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(11)
+        r.font.color.rgb = RGBColor(51, 65, 85)
+        return p
+
+    def add_figure_if_exists(rel_path: str, caption_body: str, width_cm: float = 15.6):
+        full_p = os.path.join(PROJECT_ROOT, rel_path)
+        if os.path.exists(full_p):
+            fig_counter[0] += 1
+            p_img = doc.add_paragraph()
+            p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_img.paragraph_format.space_before = Pt(6)
+            p_img.paragraph_format.space_after = Pt(2)
+            p_img.paragraph_format.keep_with_next = True
+            p_img.add_run().add_picture(full_p, width=Cm(width_cm))
+            add_caption(f"Hình {fig_counter[0]}. {caption_body}", is_table=False)
+
+    # ==========================================================================
+    # TRANG BÌA (COVER PAGE)
+    # ==========================================================================
     p_uni = doc.add_paragraph()
-    p_uni.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_uni.paragraph_format.space_after = Pt(2)
-    r1 = p_uni.add_run("BỘ GIÁO DỤC VÀ ĐÀO TẠO\nTRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\nKHOA KỸ THUẬT MÁY TÍNH / KHOA HỌC MÁY TÍNH\n")
-    r1.bold = True
-    r1.font.size = Pt(12)
-    r1.font.color.rgb = RGBColor(30, 41, 59)
-    
-    p_line = doc.add_paragraph()
-    p_line.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_line.paragraph_format.space_after = Pt(36)
-    r_line = p_line.add_run("-------------------***-------------------")
-    r_line.font.size = Pt(10)
-    
+    p_uni.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_uni.paragraph_format.space_after = Pt(4)
+    r_uni = p_uni.add_run(
+        "ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\n"
+        "TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\n"
+        "KHOA KHOA HỌC MÁY TÍNH"
+    )
+    r_uni.bold = True
+    r_uni.font.name = "Times New Roman"
+    r_uni.font.size = Pt(12.5)
+
+    p_sep = doc.add_paragraph()
+    p_sep.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_sep.paragraph_format.space_after = Pt(34)
+    r_sep = p_sep.add_run("───────────────────────")
+    r_sep.font.name = "Times New Roman"
+    r_sep.font.size = Pt(11)
+
     p_sub = doc.add_paragraph()
-    p_sub.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_sub.paragraph_format.space_after = Pt(18)
-    r_sub = p_sub.add_run("BÁO CÁO ĐỒ ÁN MÔN HỌC CS406\nXỬ LÝ ẢNH VÀ ỨNG DỤNG\n")
+    r_sub = p_sub.add_run("BÁO CÁO ĐỒ ÁN MÔN HỌC CS406\nXỬ LÝ ẢNH VÀ ỨNG DỤNG")
     r_sub.bold = True
+    r_sub.font.name = "Times New Roman"
     r_sub.font.size = Pt(14)
     r_sub.font.color.rgb = RGBColor(30, 58, 138)
-    
+
     p_title = doc.add_paragraph()
-    p_title.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_title.paragraph_format.space_after = Pt(30)
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_title.paragraph_format.space_after = Pt(32)
+    p_title.paragraph_format.line_spacing = 1.35
     r_title = p_title.add_run(
-        "ĐỀ TÀI:\nNGHIÊN CỨU VÀ XÂY DỰNG HỆ THỐNG PHÂN TÍCH VẾT BỎNG ĐA PHƯƠNG THÁI\n"
-        "HỖ TRỢ CHẨN ĐOÁN LÂM SÀNG DỰA TRÊN THỊ GIÁC MÁY TÍNH VÀ TRÍ TUỆ NHÂN TẠO MINH BẠCH\n"
-        "(SKIN BURN ANALYSIS SYSTEM)"
+        "HỆ THỐNG PHÂN TÍCH VẾT BỎNG DA HAI GIAI ĐOẠN\n"
+        "NHẬN THỨC ĐỘ BẤT ĐỊNH KÉP VÀ CHUẨN HÓA GIẢI PHẪU LÂM SÀNG\n"
+        "(DUAL-UNCERTAINTY & ANATOMICALLY NORMALIZED SKIN BURN ANALYSIS SYSTEM)"
     )
     r_title.bold = True
-    r_title.font.size = Pt(16)
-    r_title.font.color.rgb = RGBColor(185, 28, 28) # Crimson Red Accent
-    
-    # Khung thông tin sinh viên & giảng viên
+    r_title.font.name = "Times New Roman"
+    r_title.font.size = Pt(15)
+    r_title.font.color.rgb = RGBColor(153, 27, 27)
+
     p_info = doc.add_paragraph()
-    p_info.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p_info.paragraph_format.left_indent = Cm(4.0)
-    p_info.paragraph_format.space_before = Pt(40)
-    p_info.paragraph_format.space_after = Pt(60)
-    p_info.paragraph_format.line_spacing = 1.4
-    
+    p_info.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_info.paragraph_format.left_indent = Cm(3.2)
+    p_info.paragraph_format.space_before = Pt(36)
+    p_info.paragraph_format.space_after = Pt(56)
+    p_info.paragraph_format.line_spacing = 1.45
     r_info = p_info.add_run(
-        "Giảng viên hướng dẫn: TS. / ThS. Giảng viên phụ trách môn học CS406\n"
-        "Nhóm sinh viên thực hiện:\n"
-        "  1. Sinh viên 1 (Trưởng nhóm): Nghiên cứu Phân đoạn & Tích hợp Pipeline\n"
-        "  2. Sinh viên 2: Nghiên cứu Phân loại Cấp độ & Hàm Mất mát Y khoa\n"
-        "  3. Sinh viên 3: Phân hệ Giải thích AI (Grad-CAM) & Triển khai Web Demo\n"
-        "Mã lớp môn học: CS406.P11\n"
-        "Học kỳ: Học kỳ 1 – Năm học 2026 – 2027"
+        "Giảng viên hướng dẫn: Giảng viên phụ trách môn học CS406\n"
+        "Nhóm sinh viên thực hiện: [Điền họ tên & MSSV thành viên nhóm]\n"
+        "Mã lớp học phần: CS406\n"
+        "Năm học: 2026 – 2027"
     )
+    r_info.font.name = "Times New Roman"
     r_info.font.size = Pt(12)
-    r_info.font.color.rgb = RGBColor(30, 41, 59)
-    
+
     p_foot = doc.add_paragraph()
-    p_foot.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_foot.paragraph_format.space_after = Pt(0)
+    p_foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r_foot = p_foot.add_run("THÀNH PHỐ HỒ CHÍ MINH, NĂM 2026")
     r_foot.bold = True
+    r_foot.font.name = "Times New Roman"
     r_foot.font.size = Pt(12)
-    
+
     doc.add_page_break()
 
-    # ==============================================================================
-    # 2. LỜI CAM ĐOAN & LỜI CẢM ƠN
-    # ==============================================================================
+    # ==========================================================================
+    # LỜI CAM ĐOAN, TÓM TẮT & DANH MỤC VIẾT TẮT
+    # ==========================================================================
     add_h1("LỜI CAM ĐOAN")
     add_p(
-        "Chúng tôi xin cam đoan rằng toàn bộ nội dung trong bản báo cáo đồ án này là kết quả nghiên cứu, "
-        "thực nghiệm và lập trình trung thực của nhóm chúng tôi dưới sự hướng dẫn của giảng viên bộ môn. "
-        "Mọi số liệu thực nghiệm, bảng biểu đối chiếu và đồ thị curves được trình bày trong báo cáo đều được "
-        "ghi nhận trực tiếp từ các phiên chạy mô hình thực tế trên môi trường phần cứng máy tính và Google Colab GPU. "
-        "Các tài liệu tham khảo, mã nguồn mở nền tảng và bộ dữ liệu công khai được kế thừa đều được dẫn nguồn, "
-        "trích dẫn minh bạch theo chuẩn mực học thuật quốc tế. Nhóm chúng tôi xin hoàn toàn chịu trách nhiệm về "
-        "tính trung thực của công trình này."
+        "Nhóm thực hiện cam đoan toàn bộ nội dung báo cáo, mã nguồn xử lý và số liệu thực nghiệm trong đồ án này "
+        "được thực hiện trung thực và có thể tái lập hoàn toàn thông qua hạt giống ngẫu nhiên cố định (seed = 42). "
+        "Các bộ dữ liệu công khai, mô hình tiền huấn luyện và công trình nghiên cứu liên quan được kế thừa đều "
+        "được giải thích rõ cơ chế hoạt động và trích dẫn đầy đủ trong phần Tài liệu tham khảo."
     )
-    
-    add_h1("LỜI CẢM ƠN")
-    add_p(
-        "Lời đầu tiên, nhóm nghiên cứu xin gửi lời cảm ơn chân thành và sâu sắc nhất đến Quý Thầy/Cô bộ môn "
-        "Xử lý ảnh và Ứng dụng (CS406) đã tận tình truyền đạt những kiến thức nền tảng vững chắc về thị giác máy tính, "
-        "phân tích dữ liệu ảnh đa chiều và tư duy thực nghiệm khoa học trong suốt thời gian học tập. "
-        "Những định hướng quý báu về thiết kế nghiên cứu, kiểm soát hiện tượng rò rỉ dữ liệu (Data Leakage) và "
-        "yêu cầu nghiêm ngặt về phân tích lỗi thực tế đã giúp nhóm hoàn thiện đồ án một cách bài bản, chuẩn mực.\n\n"
-        "Nhóm cũng xin chân thành cảm ơn các đồng nghiệp, các y bác sĩ và chuyên gia y tế đã cung cấp những tư vấn "
-        "hữu ích về mặt dịch tễ học và lâm sàng bỏng, giúp định hình mục tiêu nghiên cứu sát với nhu cầu thực tiễn của ngành y tế."
-    )
-    
-    doc.add_page_break()
 
-    # ==============================================================================
-    # 3. TÓM TẮT ĐỒ ÁN (ABSTRACT) & DANH MỤC TỪ VIẾT TẮT
-    # ==============================================================================
-    add_h1("TÓM TẮT NỘI DUNG ĐỒ ÁN (ABSTRACT)")
+    add_h1("TÓM TẮT (ABSTRACT)")
     add_p(
-        "Tổn thương bỏng da là một trong những tai nạn chấn thương nghiêm trọng với tỷ lệ tử vong và biến chứng tàn tật cao, "
-        "đặc biệt nguy hiểm do nguy cơ sốc giảm thể tích tuần hoàn và nhiễm trùng huyết diễn tiến nhanh. Trong thực hành lâm sàng, "
-        "việc đánh giá diện tích tổn thương (% TBSA) và phân độ sâu bỏng (Độ 1, Độ 2, Độ 3) bằng mắt thường thường chịu ảnh hưởng "
-        "nặng nề bởi tính chủ quan của bác sĩ, với độ chính xác dao động thấp từ 64% đến 76%. Đồ án này đề xuất và hiện thực hóa một "
-        "Hệ thống Phân tích Vết bỏng Đa phương thái (Skin Burn Analysis System) khép kín, ứng dụng học sâu (Deep Learning) và "
-        "trí tuệ nhân tạo có thể giải thích (Explainable AI - XAI).\n\n"
-        "Hệ thống được thiết kế theo chuỗi pipeline hai giai đoạn (Two-Stage Pipeline): "
-        "(1) Giai đoạn 1 ứng dụng U-Net (backbone ResNet-34 kết hợp hàm mất mát SOTA Focal Tversky Loss) để khoanh vùng tự động "
-        "vết thương và định lượng % TBSA chuẩn xác từng pixel, khắc phục nhược điểm nhãn Bounding Box thô ban đầu bằng thuật toán bóc tách "
-        "Weakly-supervised MobileSAM; (2) Giai đoạn 2 thực hiện phân loại 3 cấp độ bỏng trên ảnh vùng quan tâm (ROI $224 \\times 224$) "
-        "được cắt thích nghi có đệm an toàn 15% (Square Padding). "
-        "Thực nghiệm được thiết kế khoa học với ma trận 7 mô hình (Ablation Study) trên 187 ảnh kiểm thử độc lập (Test Set), "
-        "đảm bảo tuyệt đối không có rò rỉ dữ liệu (No Data Leakage). "
-        "Kết quả thực nghiệm cho thấy mô hình phân loại ResNet-34 + Weighted CE đạt Overall Accuracy 79.14% và Macro F1 79.08%, "
-        "trong khi biến thể ConvNeXt-Tiny + Class-Balanced Focal Loss đạt chỉ số nhạy ca bỏng nặng (Recall Độ 3) kỷ lục lên tới 85.29%. "
-        "Hệ thống tích hợp bản đồ nhiệt Grad-CAM giúp minh bạch hóa vùng chú ý lâm sàng của mạng nơ-ron, đồng thời kết nối Chatbot RAG y tế "
-        "tự động tính toán phác đồ truyền dịch bù sốc Parkland ($V = 4 \\times m \\times \\% \\text{TBSA}$) theo Hướng dẫn của Bộ Y tế Việt Nam.",
-        bold_prefix="Tóm tắt tiếng Việt: "
+        "Ước lượng tỷ lệ diện tích tổn thương cơ thể (% TBSA) và phân loại độ sâu vết bỏng từ ảnh màu RGB là hai bài toán "
+        "quyết định trực tiếp phác đồ hồi sức dịch truyền Parkland trong cấp cứu ngoại khoa. Các tiếp cận thị giác máy tính "
+        "hiện có thường bộc lộ ba hạn chế: (1) tính diện tích trực tiếp theo khung chữ nhật (bounding box) hoặc đồng nhất tỷ lệ "
+        "pixel trên khung ảnh với % TBSA cơ thể; (2) phân loại bằng hàm Softmax truyền thống có sai số hiệu chuẩn xác suất lớn, "
+        "dễ đưa ra kết luận tự tin thái quá trước ca ranh giới hoặc ảnh ngoài miền phân phối (OOD); và (3) bỏ qua độ bất định "
+        "không gian tại vùng rìa ban đỏ có độ tương phản thấp. Nghiên cứu này đề xuất hệ thống phân tích vết bỏng hai giai đoạn "
+        "nhận thức độ bất định kép (Dual-Uncertainty) kết hợp chuẩn hóa giải phẫu lâm sàng: (i) chuyển đổi nhãn yếu từ khung chữ nhật "
+        "YOLO sang mặt nạ từng pixel bằng MobileSAM trên 1,225 ảnh, huấn luyện mô hình phân đoạn 5-Fold U-Net (ResNet-34) với ComboLoss "
+        "và 4x Flip TTA đạt 63.80% Dice, đồng thời lượng hóa độ bất định biên từng pixel (Spearman rho = 0.5190, p = 2.760e-14) để xác định "
+        "khoảng tin cậy % TBSA và khoảng dịch truyền Parkland; (ii) tách tự động vùng da bộ phận chụp được (YCrCb + HSV + Peri-lesional Ring) "
+        "kết hợp lọc hình thái học để chuẩn hóa % TBSA theo Luật số 9 Wallace, quy tắc bàn tay 1% và bảng Lund-Browder nhi khoa; "
+        "(iii) trích xuất vùng quan tâm ROI bảo toàn tỷ lệ hình học (đệm ngữ cảnh 15%, đệm vuông 224x224) đưa qua mô hình 5-Fold Asymmetric "
+        "Class-Balanced R-EDL kết hợp hậu hiệu chuẩn chi phí Bayes ngoài mẫu (OOF Bayes) và giải thích trực quan Grad-CAM. "
+        "Trên 187 ảnh kiểm thử độc lập, 5-Fold R-EDL Ensemble đạt 80.21% Accuracy, 79.82% Macro F1 và giảm sai số hiệu chuẩn ECE xuống 3.89% "
+        "(cao hơn +3.74% Accuracy và thấp hơn 3 lần ECE so với 5-Fold Weighted CE), phân tách ca đúng/sai có ý nghĩa thống kê (p = 4.617e-05), "
+        "đạt 83.65% Accuracy ở chế độ phân luồng 85% Coverage, và nâng tỷ lệ chặn an toàn trên 184 mẫu ngoài miền (ISIC + da lành) thêm +16.31%.",
+        bold_prefix="Tóm tắt: ",
     )
     add_p(
-        "Tổn thương bỏng da, Phân đoạn ảnh Y khoa, U-Net, ResNet-34, ConvNeXt-Tiny, Focal Tversky Loss, "
-        "Class-Balanced Focal Loss, % TBSA, Explainable AI, Grad-CAM, Phác đồ Parkland, Medical RAG.",
-        bold_prefix="Từ khóa: ", italic=True
+        "Phân đoạn vết bỏng, Phân loại độ sâu bỏng, U-Net, ResNet-34, Evidential Deep Learning (R-EDL), "
+        "Độ bất định kép, Chuẩn hóa giải phẫu % TBSA, Phác đồ Parkland, Grad-CAM.",
+        bold_prefix="Từ khóa: ",
+        italic=True,
     )
-    
-    add_p(
-        "Skin burn injuries represent a critical clinical emergency worldwide, carrying high morbidity and mortality risks primarily due to "
-        "hypovolemic shock and systemic sepsis. Traditional visual assessment of total burn surface area (% TBSA) and burn depth "
-        "is predominantly subjective, yielding diagnostic accuracies between 64% and 76%. In this work, we propose and implement an end-to-end "
-        "Multimodal Skin Burn Analysis System combining computer vision, deep learning, and Explainable AI (XAI).\n\n"
-        "The proposed architecture follows a rigorous Two-Stage Diagnosis Pipeline: (1) Stage 1 employs a U-Net model with a ResNet-34 backbone "
-        "and Focal Tversky Loss to segment lesion boundaries and quantify % TBSA at the pixel level, overcoming coarse bounding box limitations "
-        "via weakly-supervised MobileSAM refinement; (2) Stage 2 classifies burn severity into three clinical grades (Degree 1, 2, and 3) "
-        "from adaptive 15%-padded square region-of-interest (ROI) patches. A systematic 7-run ablation study across 187 strictly segregated "
-        "test samples demonstrates that our production ResNet-34 classifier achieves 79.14% Overall Accuracy and 79.08% Macro F1, "
-        "while a ConvNeXt-Tiny variant achieves an outstanding 85.29% Recall on severe Degree 3 cases, crucial for clinical triage. "
-        "Furthermore, Grad-CAM heatmaps provide transparent visual explainability, and a Medical RAG Agent automates Parkland fluid resuscitation "
-        "calculations based on official Vietnamese Ministry of Health guidelines.",
-        bold_prefix="Abstract (English): "
-    )
-    add_p(
-        "Skin Burn Injury, Medical Image Segmentation, U-Net, ResNet-34, ConvNeXt-Tiny, Focal Tversky Loss, "
-        "Class-Balanced Focal Loss, % TBSA, Explainable AI, Grad-CAM, Parkland Resuscitation Formula, Medical RAG.",
-        bold_prefix="Keywords: ", italic=True
-    )
-    
-    # Bảng danh mục từ viết tắt
-    add_h2("DANH MỤC CÁC TỪ VIẾT TẮT TRONG BÁO CÁO")
-    abbr_data = [
-        ("TBSA", "Total Body Surface Area", "Tổng diện tích bề mặt cơ thể tổn thương do bỏng (%)"),
-        ("ROI", "Region of Interest", "Vùng ảnh chứa tổn thương trọng tâm được trích xuất"),
-        ("XAI", "Explainable Artificial Intelligence", "Trí tuệ nhân tạo có thể giải thích / minh bạch"),
-        ("Grad-CAM", "Gradient-weighted Class Activation Mapping", "Phương pháp sinh bản đồ nhiệt trực quan hóa vùng chú ý của mạng tích chập"),
-        ("RAG", "Retrieval-Augmented Generation", "Kỹ thuật sinh văn bản tăng cường bằng truy xuất tri thức y khoa"),
-        ("SAM", "Segment Anything Model", "Mô hình nền tảng hỗ trợ phân đoạn đối tượng thị giác"),
-        ("CNN", "Convolutional Neural Network", "Mạng nơ-ron tích chập truyền thống"),
-        ("ViT", "Vision Transformer", "Kiến trúc thị giác máy tính dựa trên cơ chế tự chú ý (Self-Attention)"),
-        ("IoU", "Intersection over Union (Jaccard Index)", "Tỷ số diện tích giao trên diện tích hợp giữa mask dự đoán và ground truth"),
-        ("Dice", "Dice Similarity Coefficient (F1-score)", "Độ đo tương đồng cấu trúc vùng phân đoạn nhị phân"),
-        ("CE", "Cross-Entropy Loss", "Hàm mất mát entropy chéo đo độ sai lệch phân bố xác suất"),
-        ("CB-Loss", "Class-Balanced Loss", "Hàm mất mát cân bằng lớp dựa trên số lượng mẫu hiệu dụng (Effective Samples)"),
-        ("AdamW", "Adam with Decoupled Weight Decay", "Thuật toán tối ưu hóa thích nghi có phân tách suy giảm trọng số"),
-        ("MoH", "Ministry of Health", "Bộ Y tế Việt Nam (Nguồn cơ sở tri thức lâm sàng)")
-    ]
-    tbl_abbr = doc.add_table(rows=len(abbr_data) + 1, cols=3)
-    tbl_abbr.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_abbr)
-    tbl_abbr.columns[0].width = Cm(3.0)
-    tbl_abbr.columns[1].width = Cm(5.5)
-    tbl_abbr.columns[2].width = Cm(7.5)
-    
-    headers = ["Ký hiệu viết tắt", "Thuật ngữ tiếng Anh đầy đủ", "Ý nghĩa chuyên môn trong đồ án"]
-    for i, h in enumerate(headers):
-        cell = tbl_abbr.cell(0, i)
-        set_cell_background(cell, "1E3A8A")
-        set_cell_margins(cell, 80, 80, 100, 100)
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(10.5)
-        run.font.color.rgb = RGBColor(255, 255, 255)
-        
-    for r_idx, (col1, col2, col3) in enumerate(abbr_data):
-        row_cells = tbl_abbr.rows[r_idx + 1].cells
-        bg_col = "F8FAFC" if r_idx % 2 == 1 else "FFFFFF"
-        for c_idx, text in enumerate([col1, col2, col3]):
-            cell = row_cells[c_idx]
-            set_cell_background(cell, bg_col)
-            set_cell_margins(cell, 60, 60, 100, 100)
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx == 0 else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(text)
-            run.font.name = 'Times New Roman'
-            run.font.size = Pt(10)
-            if c_idx == 0:
-                run.bold = True
-                
-    doc.add_page_break()
 
-    # ==============================================================================
-    # CHƯƠNG 1: GIỚI THIỆU BÀI TOÁN VÀ ĐỘNG LỰC NGHIÊN CỨU
-    # ==============================================================================
-    add_h1("CHƯƠNG 1: GIỚI THIỆU BÀI TOÁN VÀ ĐỘNG LỰC NGHIÊN CỨU (INTRODUCTION)")
-    
-    add_h2("1.1. Bối cảnh và tính cấp thiết của bài toán đánh giá tổn thương bỏng")
-    add_p(
-        "Bỏng (Burn Injury) là một tổn thương cấp tính phá hủy cấu trúc giải phẫu của các lớp biểu bì, trung bì và hạ bì da, "
-        "thậm chí lan sâu đến các tổ chức dưới da như gân, cơ và xương do các tác nhân nhiệt độ (nước sôi, lửa), hóa chất "
-        "(axit, kiềm), điện giật hoặc bức xạ quang học gây ra. Theo báo cáo thống kê thường niên của Tổ chức Y tế Thế giới (WHO), "
-        "mỗi năm có khoảng 180.000 ca tử vong trên toàn cầu liên quan trực tiếp đến bỏng, trong đó đại đa số xảy ra tại các quốc gia "
-        "đang phát triển có thu nhập thấp và trung bình. Tại Việt Nam, theo dữ liệu từ Bệnh viện Bỏng Quốc gia Lê Hữu Trác, "
-        "tai nạn bỏng chiếm tỷ lệ đáng kể trong các ca chấn thương cấp cứu, để lại nhiều di chứng sẹo co kéo, suy giảm chức năng vận động "
-        "và áp lực kinh tế nặng nề cho gia đình và xã hội."
-    )
-    add_p(
-        "Trong cấp cứu bỏng, hai chỉ số sinh tồn có ý nghĩa quyết định trực tiếp đến tiên lượng sống còn của người bệnh bao gồm: "
-        "(1) Tổng diện tích bề mặt cơ thể tổn thương (% TBSA - Total Body Surface Area) và (2) Độ sâu của tổn thương bỏng. "
-        "Khi diện tích bỏng vượt quá 15% - 20% TBSA ở người lớn hoặc trên 10% TBSA ở trẻ em, tính thấm thành mạch máu tăng vọt "
-        "dẫn đến thoát huyết tương ồ ạt vào khoang gian bào, gây sốc giảm thể tích tuần hoàn trong vòng 24 - 48 giờ đầu. "
-        "Nếu lượng dịch truyền hồi sức bị ước tính thiếu hụt, bệnh nhân sẽ nhanh chóng rơi vào suy thận cấp và suy đa tạng. "
-        "Ngược lại, nếu lượng dịch bù bị tính toán thừa do thổi phồng diện tích tổn thương, bệnh nhân sẽ đối mặt với nguy cơ phù phổi cấp "
-        "và hội chứng tăng áp lực khoang nguy hiểm đến tính mạng."
-    )
-    
-    add_h2("1.2. Thách thức trong chẩn đoán bỏng truyền thống và cơ hội của Thị giác Máy tính")
-    add_p(
-        "Mặc dù có vai trò sống còn, phương pháp chẩn đoán lâm sàng truyền thống tại các cơ sở y tế tuyến dưới hiện nay "
-        "chủ yếu dựa vào mắt thường của nhân viên y tế kết hợp với các quy tắc kinh nghiệm như 'Quy tắc số 9' của Wallace hoặc "
-        "ước tính bằng diện tích lòng bàn tay (tương đương 1% TBSA). Nhiều nghiên cứu quốc tế đã chỉ ra rằng phương pháp chẩn đoán "
-        "bằng mắt thường có tính chủ quan rất lớn, độ sai số trong ước tính diện tích % TBSA có thể dao động từ 30% đến 50%, "
-        "và độ chính xác trong việc phân loại độ sâu tổn thương chỉ đạt khoảng 64% - 76% ngay cả đối với các bác sĩ chuyên khoa. "
-        "Sự nhập nhằng về mặt hình ảnh học giữa bỏng biểu bì sâu (Độ 2 sâu) và bỏng toàn phần (Độ 3) ở giai đoạn sớm là nguyên nhân "
-        "chính dẫn đến các quyết định phẫu thuật cắt lọc hoại tử bị chậm trễ hoặc xử trí sai phác đồ."
-    )
-    add_p(
-        "Sự phát triển đột phá của Trí tuệ Nhân tạo (AI) và Thị giác Máy tính (Computer Vision) trong thập kỷ qua mở ra cơ hội "
-        "to lớn để xây dựng một công cụ hỗ trợ quyết định lâm sàng (Clinical Decision Support System - CDSS) tự động, "
-        "khách quan, tốc độ cao và có thể tiếp cận rộng rãi thông qua các thiết bị máy tính thông thường hoặc điện thoại thông minh."
-    )
-    
-    add_h2("1.3. Mục tiêu và đóng góp cụ thể của đồ án")
-    add_p(
-        "Đồ án tập trung nghiên cứu, thiết kế và hiện thực hóa một hệ thống toàn diện đáp ứng 4 mục tiêu cốt lõi:",
-        bold_prefix="Mục tiêu nghiên cứu: "
-    )
-    add_p(
-        "1. Xây dựng mô hình phân đoạn ngữ nghĩa (Semantic Segmentation) khoanh vùng chính xác ranh giới tổn thương bỏng "
-        "và định lượng khách quan tỷ lệ % TBSA chuẩn từng pixel từ ảnh chụp da.\n"
-        "2. Xây dựng mô hình phân loại sâu (Deep Classification) phân biệt chuẩn xác 3 cấp độ bỏng lâm sàng (Độ 1, Độ 2, Độ 3) "
-        "dựa trên vùng tổn thương trọng tâm (ROI), tối ưu hóa đặc biệt cho độ nhạy bắt trúng các ca bỏng nặng nguy kịch.\n"
-        "3. Tích hợp phân hệ Trí tuệ Nhân tạo có thể giải thích (Explainable AI - XAI) thông qua bản đồ nhiệt Grad-CAM, "
-        "minh bạch hóa vùng chú ý thị giác của mô hình nơ-ron, giúp bác sĩ kiểm chứng cơ sở bệnh học của dự đoán.\n"
-        "4. Kết nối mô hình thị giác với hệ thống RAG và Chatbot Y tế tư vấn, tự động tính toán chính xác thể tích dịch bù "
-        "theo công thức Parkland chuẩn của Bộ Y tế Việt Nam, đóng gói thành ứng dụng Web demo trực quan, dễ thao tác."
-    )
-    
-    add_h2("1.4. Phát biểu bài toán theo chuỗi logic kỹ thuật")
-    add_p(
-        "Theo yêu cầu của đề cương môn học CS406, bài toán được phát biểu rõ ràng theo chuỗi logic hoàn chỉnh:",
-        bold_prefix="Chuỗi Logic Kỹ thuật (Input → Processing → Output → Evaluation):\n"
-    )
-    add_p(
-        "• Đầu vào (Input): Ảnh màu kỹ thuật số (RGB) chụp vùng da bị tổn thương do bỏng, kích thước và góc chụp tùy biến.\n"
-        "• Tiền xử lý & Phân đoạn (Stage 1): Chuẩn hóa kích thước 256x256, nạp vào mạng U-Net (ResNet-34) để dự đoán mặt nạ tổn thương "
-        "nhị phân (Binary Mask 0/1) và tính toán tỷ lệ diện tích bề mặt cơ thể tổn thương (% TBSA).\n"
-        "• Hậu xử lý & Cắt ROI: Lọc nhiễu hình thái học, xác định Bounding Box thích nghi có đệm an toàn 15% (Square Padding) "
-        "và cắt thành ảnh ROI cục bộ 224x224.\n"
-        "• Phân loại Cấp độ (Stage 2): Nạp ảnh ROI vào mạng phân loại nơ-ron tích chập (ResNet-34) để xuất ra phân bố xác suất "
-        "trên 3 cấp độ bỏng lâm sàng (Độ 1, Độ 2, Độ 3).\n"
-        "• Đầu ra (Output): Mặt nạ khoanh vùng vết thương, tỷ lệ % TBSA, cấp độ bỏng dự đoán, bản đồ nhiệt Grad-CAM giải thích, "
-        "và khuyến nghị phác đồ sơ cứu / thể tích truyền dịch bù sốc Parkland.\n"
-        "• Đánh giá (Evaluation): Đánh giá khách quan trên tập kiểm thử độc lập (Test Set 187 ảnh) sử dụng các độ đo chuyên dụng: "
-        "Dice Similarity Coefficient, IoU, Pixel Accuracy, Overall Accuracy, Macro F1-score và Recall Bỏng Độ 3."
-    )
-    
-    # ==============================================================================
-    # CHƯƠNG 2: CÁC CÔNG TRÌNH LIÊN QUAN VÀ CƠ SỞ LÝ THUYẾT
-    # ==============================================================================
-    add_h1("CHƯƠNG 2: CÁC CÔNG TRÌNH LIÊN QUAN VÀ CƠ SỞ LÝ THUYẾT (RELATED WORK)")
-    
-    add_h2("2.1. Tổng quan các nghiên cứu phân tích vết bỏng bằng Thị giác Máy tính")
-    add_p(
-        "Trong khoảng một thập kỷ trở lại đây, nhiều nhóm nghiên cứu trên thế giới đã tìm cách tự động hóa quy trình đánh giá tổn thương bỏng. "
-        "Các nghiên cứu ban đầu tập trung vào kỹ thuật xử lý ảnh truyền thống kết hợp Machine Learning kinh điển. "
-        "Điển hình, tác giả Acha et al. (2013) sử dụng không gian màu L*a*b* và ma trận đồng hiện xám (GLCM) để trích xuất đặc trưng kết cấu da, "
-        "sau đó huấn luyện bộ phân loại Support Vector Machine (SVM) để nhận diện mô hoại tử. Tuy nhiên, phương pháp trích xuất đặc trưng thủ công "
-        "(hand-crafted features) này có độ nhạy cảm rất cao với điều kiện ánh sáng, góc chụp và sắc tố da tự nhiên của từng chủng tộc người."
-    )
-    add_p(
-        "Từ năm 2018, các kiến trúc Deep Learning bắt đầu được áp dụng rộng rãi. Nghiên cứu nổi bật của Cirillo et al. (2019) "
-        "sử dụng mạng nơ-ron tích chập ResNet-50 và VGG-16 để phân loại 3 cấp độ bỏng, đạt độ chính xác dao động từ 72% đến 81% trên tập dữ liệu "
-        "ảnh thu thập tại các bệnh viện châu Âu. Tác giả He et al. (2020) kết hợp mạng phân đoạn Mask R-CNN để phát hiện đồng thời vị trí và độ sâu bỏng, "
-        "đạt điểm Macro F1 khoảng 78% - 81%. Tại Việt Nam, nhóm nghiên cứu của Tran et al. (2021) áp dụng mạng EfficientNet để phân loại vết bỏng, "
-        "tuy nhiên công trình này chỉ tập trung vào bài toán phân loại độc lập mà bỏ qua khâu phân đoạn bóc tách da lành xung quanh."
-    )
-    
-    add_h2("2.2. Các kỹ thuật phân đoạn ảnh y tế từ kinh điển đến Deep Learning")
-    add_p(
-        "Phân đoạn ảnh y tế (Medical Image Segmentation) đóng vai trò quyết định trong việc khoanh vùng giải phẫu tổn thương. "
-        "Các phương pháp truyền thống như phân ngưỡng tự động Otsu, mô hình đường viền chủ động (Active Contour / Snakes) thường gặp thất bại "
-        "khi xử lý vết bỏng do đường ranh giới giữa quầng đỏ viêm (erythema) và da lành có độ tương phản mờ nhạt và biến thiên độ dốc xám thấp."
-    )
-    add_p(
-        "Kiến trúc U-Net do Ronneberger et al. giới thiệu năm 2015 đã trở thành tiêu chuẩn vàng trong phân đoạn ảnh sinh y học. "
-        "Với cấu trúc đối xứng dạng chữ U gồm nhánh mã hóa (Encoder) thu thập ngữ cảnh và nhánh giải mã (Decoder) khôi phục độ phân giải không gian, "
-        "kết hợp các đường nối tắt (Skip Connections) truyền trực tiếp các đặc trưng cục bộ chi tiết cao, U-Net vượt trội hoàn toàn trong việc "
-        "bảo toàn đường bao viền tổn thương. Việc tích hợp các backbone tiền huấn luyện hiện đại (như ResNet, ConvNeXt) và cổng chú ý "
-        "(Attention Gate như scSE - Spatial and Channel Squeeze-and-Excitation) giúp mô hình tăng cường khả năng hội tụ trên các tập dữ liệu nhỏ."
-    )
-    
-    add_h2("2.3. Khoảng trống nghiên cứu (Research Gaps) và định vị đề tài")
-    add_p(
-        "Qua tổng quan các công trình đã công bố, nhóm nghiên cứu nhận thấy 3 khoảng trống lớn (Research Gaps) mà các công trình trước chưa giải quyết:",
-        bold_prefix="Nhận diện khoảng trống nghiên cứu:\n"
-    )
-    add_p(
-        "1. Thiếu pipeline khép kín từ phân đoạn đến phân loại: Hầu hết các nghiên cứu phân loại đều giả định ảnh đầu vào đã được con người "
-        "cắt sẵn vết bỏng, hoặc chỉ phân đoạn mà không phân tích được độ sâu tổn thương.\n"
-        "2. Thiếu tính minh bạch và khả năng giải thích (XAI): Các mô hình học sâu hoạt động như một 'hộp đen' (Black-box), không cung cấp "
-        "bằng chứng thị giác xem mạng đang dựa vào đặc trưng bệnh học nào để đưa ra chẩn đoán, gây khó khăn cho việc nghiệm thu lâm sàng.\n"
-        "3. Thiếu cầu nối với phác đồ can thiệp y tế thực tế: Dự đoán của AI chưa được chuyển hóa thành các chỉ số hành động lâm sàng cụ thể, "
-        "chẳng hạn như tự động tính toán liều lượng truyền dịch cấp cứu theo phác đồ hướng dẫn của Bộ Y tế."
-    )
-    
-    # ==============================================================================
-    # CHƯƠNG 3: DỮ LIỆU VÀ QUY TRÌNH TIỀN XỬ LÝ CHỐNG RÒ RỈ
-    # ==============================================================================
-    add_h1("CHƯƠNG 3: DỮ LIỆU VÀ QUY TRÌNH TIỀN XỬ LÝ CHỐNG RÒ RỈ (DATASET & PREPROCESSING)")
-    
-    add_h2("3.1. Phân tích hiện trạng bộ dữ liệu gốc Skin Burn Dataset")
-    add_p(
-        "Nghiên cứu sử dụng tập dữ liệu Skin Burn Dataset công khai dành cho nghiên cứu học thuật. Khi tiến hành kiểm định chất lượng "
-        "và tính toàn vẹn dữ liệu ở cấp độ byte, nhóm phát hiện một hiện trạng dị thường nghiêm trọng trong thư mục dữ liệu thô: "
-        "thư mục chứa 1.227 file ảnh (.jpg, .jpeg) nhưng lại có tới 1.441 file nhãn (.txt). "
-        "Sau khi viết script rà soát, nhóm phát hiện có 214 file nhãn mồ côi (orphan labels - file nhãn tồn tại nhưng không có ảnh đi kèm). "
-        "Nhóm đã lập tức loại bỏ 214 file rác này để làm sạch hoàn toàn tập dữ liệu, bảo toàn chính xác 1.227 bức ảnh hợp lệ với đầy đủ nhãn tương ứng."
-    )
-    add_p(
-        "Trong 1.227 ảnh hợp lệ, có tổng cộng 2.219 tổn thương vết bỏng riêng biệt (trung bình 1 ảnh chứa từ 1 đến 4 vết bỏng rải rác trên da). "
-        "Định dạng nhãn gốc được lưu dưới dạng 5 tham số chuẩn YOLO Object Detection: <class> <cx> <cy> <w> <h>. "
-        "Đây là Hộp chữ nhật bao quanh (Bounding Box), KHÔNG PHẢI là mặt nạ phân đoạn chuẩn pixel (Pixel-level Semantic Mask)."
-    )
-    
-    add_h2("3.2. Đột phá kỹ thuật: Tự động sinh Mask pixel bằng Weakly-supervised MobileSAM")
-    add_p(
-        "Nếu sử dụng trực tiếp Bounding Box hình chữ nhật để làm nhãn huấn luyện cho mạng U-Net, mô hình sẽ bị ép học cách dự đoán... hình hộp chữ nhật. "
-        "Bốn góc của hộp chữ nhật chứa một tỷ lệ rất lớn da lành bình thường, khiến diện tích tổn thương (% TBSA) bị thổi phồng lên từ 30% đến 50%, "
-        "dẫn đến sai lệch nghiêm trọng phác đồ cấp cứu truyền dịch y khoa. Đây là một cạm bẫy học thuật mà nhiều đồ án thường bỏ qua."
-    )
-    add_p(
-        "Để giải quyết triệt để vấn đề này mà không cần tốn hàng trăm giờ vẽ mask thủ công, nhóm đề xuất giải pháp kỹ thuật: "
-        "áp dụng mô hình nền tảng phân đoạn Weakly-supervised MobileSAM (Segment Anything Model bản thu gọn chạy trên CPU). "
-        "Nhóm xây dựng script chuyên dụng tools/generate_masks.py nhận toạ độ Bounding Box làm gợi ý không gian (Box Prompt). "
-        "MobileSAM tự động bóc tách các vùng da lành ở 4 góc, sinh ra các đường biên uốn lượn ôm khít vết thương. "
-        "Trường hợp ảnh có nhiều vết bỏng, các mask nhị phân được hợp nhất chính xác bằng phép toán logic OR trên ma trận ảnh."
-    )
-    
-    # Chèn ảnh minh họa MobileSAM nếu có
-    if os.path.exists("outputs/figures/sam_mask_demo.png"):
-        doc.add_picture("outputs/figures/sam_mask_demo.png", width=Cm(15.5))
-        add_caption("Hình 3.1: Kết quả bóc tách da lành và sinh Mask chuẩn pixel bằng MobileSAM (Weakly-supervised)")
-    
-    add_h2("3.3. Chiến lược phân tầng (Stratified Split) và cam kết chống Rò rỉ Dữ liệu (No Data Leakage)")
-    add_p(
-        "Rò rỉ dữ liệu (Data Leakage) là một trong những lỗi học thuật nghiêm trọng nhất trong Xử lý ảnh Y tế. "
-        "Nếu một bức ảnh lớn bị cắt thành nhiều vùng ROI nhỏ hoặc được tăng cường (Augmentation) rồi mới đem chia ngẫu nhiên vào Train và Test, "
-        "các mảng ảnh của cùng một bệnh nhân / cùng một vết bỏng sẽ xuất hiện đồng thời ở cả hai tập, tạo ra độ chính xác ảo (ảo tưởng mô hình tốt)."
-    )
-    add_p(
-        "Nhóm nghiên cứu cam kết tuân thủ nghiêm ngặt nguyên tắc chia dữ liệu chuẩn mực:",
-        bold_prefix="Quy trình phân chia dữ liệu chống rò rỉ tuyệt đối:\n"
-    )
-    add_p(
-        "1. Bước 1: Toàn bộ quá trình phân chia tập Train (70%), Validation (15%), và Test (15%) được thực hiện DUY NHẤT một lần trên TẬP ẢNH GỐC, "
-        "sử dụng kỹ thuật phân tầng (Stratified Splitting) đảm bảo tỷ lệ các cấp độ bỏng cân bằng tuyệt đối giữa các tập.\n"
-        "2. Bước 2: Tỷ lệ phân bố lâm sàng được bảo toàn: Độ 1 chiếm ~41.7%, Độ 2 chiếm ~40.1%, và Độ 3 (ca nặng) chiếm ~18.2%.\n"
-        "3. Bước 3: Tập Test (187 ảnh) được niêm phong hoàn toàn độc lập, tuyệt đối không tham gia vào quá trình huấn luyện, tìm siêu tham số, "
-        "hay làm giàu dữ liệu. Mọi thao tác cắt ROI và biến đổi đều được thực hiện độc lập sau khi đã cố định danh sách file."
-    )
-    
-    # Bảng phân chia dữ liệu
-    split_data = [
-        ("Tập Huấn luyện (Train Set)", "70%", "858 ảnh (856 ảnh ROI hợp lệ)", "359 ảnh (41.8%)", "346 ảnh (40.3%)", "153 ảnh (17.8%)"),
-        ("Tập Kiểm định (Val Set)", "15%", "182 ảnh (182 ảnh ROI)", "76 ảnh (41.8%)", "74 ảnh (40.7%)", "32 ảnh (17.6%)"),
-        ("Tập Kiểm thử (Test Set)", "15%", "187 ảnh (187 ảnh ROI)", "78 ảnh (41.7%)", "75 ảnh (40.1%)", "34 ảnh (18.2%)"),
-        ("TỔNG CỘNG HỢP LỆ", "100%", "1.227 ảnh (1.225 ROI)", "513 ảnh (41.8%)", "495 ảnh (40.3%)", "219 ảnh (17.8%)")
+    add_h2("DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT")
+    abbr_rows = [
+        ("TBSA", "Total Body Surface Area", "Tỷ lệ diện tích bề mặt cơ thể bị bỏng (%)"),
+        ("BSA", "Body Surface Area", "Tổng diện tích bề mặt da cơ thể tính theo công thức Mosteller (cm² / m²)"),
+        ("ROI", "Region of Interest", "Vùng quan tâm cắt quanh vết bỏng kèm đệm da lành 15% và đệm vuông"),
+        ("EDL / R-EDL", "Relaxed Evidential Deep Learning", "Học sâu dựa trên bằng chứng Dirichlet sử dụng hàm mũ Log-Evidence"),
+        ("ECE", "Expected Calibration Error", "Sai số hiệu chuẩn kỳ vọng đo độ khớp giữa xác suất dự đoán và thực tế"),
+        ("OOD", "Out-of-Distribution", "Dữ liệu ngoài miền phân phối huấn luyện (da lành, bệnh da liễu khác)"),
+        ("OOF", "Out-Of-Fold Validation", "Dự đoán tập kiểm định ngoài mẫu tổng hợp từ 5 Fold không chạm tập Test"),
+        ("TTA", "Test-Time Augmentation", "Tăng cường dữ liệu tại thời điểm suy luận (trung bình 4 hướng lật gương)"),
+        ("BALD / MI", "Bayesian Active Learning by Disagreement", "Thông tin tương hỗ đo mức độ bất đồng nhận thức giữa các mô hình"),
+        ("AURC", "Area Under Risk-Coverage Curve", "Diện tích dưới đường cong Rủi ro – Độ bao phủ trong dự đoán có chọn lọc"),
+        ("Grad-CAM", "Gradient-weighted Class Activation Mapping", "Bản đồ kích hoạt lớp có trọng số đạo hàm giải thích vùng chú ý thị giác"),
     ]
-    tbl_split = doc.add_table(rows=len(split_data) + 1, cols=6)
-    tbl_split.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_split)
-    tbl_split.columns[0].width = Cm(4.0)
-    tbl_split.columns[1].width = Cm(1.5)
-    tbl_split.columns[2].width = Cm(3.2)
-    tbl_split.columns[3].width = Cm(2.4)
-    tbl_split.columns[4].width = Cm(2.4)
-    tbl_split.columns[5].width = Cm(2.5)
-    
-    headers_split = ["Phân vùng dữ liệu", "Tỷ lệ", "Số lượng ảnh", "Bỏng Độ 1", "Bỏng Độ 2", "Bỏng Độ 3 (Nặng)"]
-    for i, h in enumerate(headers_split):
-        cell = tbl_split.cell(0, i)
-        set_cell_background(cell, "1E3A8A")
-        set_cell_margins(cell, 80, 80, 80, 80)
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(10)
-        run.font.color.rgb = RGBColor(255, 255, 255)
-        
-    for r_idx, (c1, c2, c3, c4, c5, c6) in enumerate(split_data):
-        row_cells = tbl_split.rows[r_idx + 1].cells
-        bg_col = "E2E8F0" if r_idx == 3 else ("F8FAFC" if r_idx % 2 == 1 else "FFFFFF")
-        for c_idx, text in enumerate([c1, c2, c3, c4, c5, c6]):
-            cell = row_cells[c_idx]
-            set_cell_background(cell, bg_col)
-            set_cell_margins(cell, 60, 60, 80, 80)
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx in [1, 2, 3, 4, 5] else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(text)
-            run.font.name = 'Times New Roman'
-            run.font.size = Pt(9.5)
-            if r_idx == 3 or c_idx == 0:
-                run.bold = True
-                
-    add_caption("Bảng 3.1: Thống kê chi tiết phân tầng bộ dữ liệu ảnh vết bỏng (Stratified Splits)", is_table=True)
-    
-    add_h2("3.4. Pipeline tăng cường dữ liệu thích nghi y tế (Data Augmentation)")
-    add_p(
-        "Nhằm nâng cao khả năng khái quát hóa và chống hiện tượng quá khớp (Overfitting) trên tập dữ liệu y tế giới hạn, "
-        "nhóm xây dựng pipeline tăng cường dữ liệu chuyên sâu bằng thư viện Albumentations. "
-        "Đối với bài toán phân đoạn, mọi phép biến đổi hình học đều được đồng bộ hóa tuyệt đối giữa Ảnh và Mask. "
-        "Các phép biến đổi bao gồm: lật ngang/dọc (Horizontal/Vertical Flip, p=0.5), biến đổi Affine xoay góc mô da "
-        "(ShiftScaleRotate với góc xoay đến 30 độ, co giãn 10%), biến đổi màu sắc mô tả ánh sáng phòng khám (ColorJitter với độ sáng, "
-        "độ tương phản 20%), làm mờ viền (GaussianBlur), và thêm nhiễu hạt cảm biến máy ảnh (GaussNoise)."
-    )
-    
-    if os.path.exists("outputs/figures/augmentation_demo.png"):
-        doc.add_picture("outputs/figures/augmentation_demo.png", width=Cm(15.5))
-        add_caption("Hình 3.2: Minh họa các kỹ thuật tăng cường dữ liệu thích nghi trên ảnh tổn thương da và mask")
-        
-    add_h2("3.5. Kỹ thuật Trích xuất và Chuẩn bị Tập Dữ liệu Vùng Quan tâm (ROI Dataset Generation)")
-    add_p(
-        "Nhằm phục vụ chuyên biệt cho Giai đoạn 2 (Huấn luyện các mô hình phân loại cấp độ bỏng ResNet-34 và ConvNeXt-Tiny), "
-        "nhóm đã thiết kế và hiện thực hóa một quy trình tiền xử lý tự động trong module src/vision/postprocessing.py "
-        "để chuyển đổi toàn bộ tập dữ liệu ảnh toàn cảnh thành tập dữ liệu ảnh Vùng quan tâm (Region of Interest - ROI)."
-    )
-    add_p(
-        "1. Động lực lâm sàng và hạn chế của việc phân loại trực tiếp trên ảnh gốc: Trong ảnh y tế chụp toàn cảnh cơ thể "
-        "(chụp cánh tay, cẳng chân, hoặc thân mình), diện tích tổn thương bỏng thường chỉ chiếm từ 5% đến 20% tổng diện tích khung hình, "
-        "còn lại 80% đến 95% là da lành, quần áo, ga giường hoặc bối cảnh phòng bệnh. Nếu đưa trực tiếp ảnh gốc vào mạng tích chập "
-        "rồi cưỡng bức nén về kích thước 224x224, vết bỏng sẽ bị thu nhỏ thành một đốm bé xíu khoảng 20x20 pixel. "
-        "Các đặc trưng bệnh học vi thể sống còn (như bọng nước chứa dịch huyết thanh của Độ 2, hoặc các mảng hoại tử trắng xám, "
-        "vảy khô sẫm màu của Độ 3) sẽ bị nhòe và biến mất hoàn toàn. Đồng thời, mô hình rất dễ rơi vào hiện tượng 'học vẹt bối cảnh' "
-        "(Clever Hans Effect), nhận diện màu ga trải giường thay vì học mô bệnh học vết thương. "
-        "Do đó, việc cắt vùng quan tâm (ROI Cropping) tập trung 100% dung lượng chú ý vào tổn thương là bước đi tiên quyết.",
-        bold_prefix="Động lực y sinh học:\n"
-    )
-    add_p(
-        "2. Thời điểm sinh ROI và nguyên tắc Huấn luyện Phân tách (Decoupled Training): Quá trình tạo tập dữ liệu ROI được thực hiện "
-        "ngay sau khi đã hoàn tất việc chia tập ảnh gốc (train.csv, val.csv, test.csv), đảm bảo nguyên tắc chống rò rỉ dữ liệu (No Data Leakage). "
-        "Đặc biệt, trong pha huấn luyện, ảnh ROI được trích xuất trực tiếp dựa trên Mặt nạ chuẩn (Ground Truth Mask do MobileSAM sinh ra) "
-        "kết hợp thuật toán của nhóm, thay vì chờ mô hình U-Net dự đoán. Giải pháp này tuân thủ nguyên lý Huấn luyện Phân tách (Decoupled Training), "
-        "ngăn chặn triệt để hiện tượng Lan truyền lỗi dây chuyền (Cascading Error / Error Propagation) từ sai số phân đoạn sang phân loại, "
-        "giúp bộ phân loại học được các đặc trưng độ sâu một cách thuần khiết và khách quan nhất.",
-        bold_prefix="Thời điểm sinh ROI và Nguyên lý Decoupled Training:\n"
-    )
-    add_p(
-        "3. Quy trình 4 bước kỹ thuật trích xuất ROI chuẩn mực trong src/vision/postprocessing.py:\n"
-        "• Bước 1 - Lọc nhiễu hình thái học (Morphological Cleaning): Áp dụng phép đóng (Morphology Closing với kernel elip 5x5) "
-        "để lấp kín các lỗ thủng nhỏ bên trong vùng tổn thương, kết hợp thuật toán Connected Components để triệt tiêu các đốm trắng li ti "
-        "đơn lẻ có diện tích < 50 pixel xuất hiện do nốt ruồi hoặc bóng đổ trên da lành.\n"
-        "• Bước 2 - Tìm hộp bao và mở rộng 15% đệm an toàn (Safety Margin Padding): Xác định tọa độ hộp chữ nhật [x_min, y_min, x_max, y_max] "
-        "ôm trọn toàn bộ vết bỏng. Thuật toán tự động nới rộng thêm 15% kích thước về mỗi phía: x1 = max(0, x_min - 0.15*W), "
-        "y1 = max(0, y_min - 0.15*H)... Vùng đệm 15% này giữ lại quầng ban đỏ ngoại vi tiếp giáp giữa da lành và bờ tổn thương, "
-        "cung cấp thông tin lâm sàng cực kỳ quý giá giúp mô hình nhận diện độ sâu của vết bỏng.\n"
-        "• Bước 3 - Đệm khung vuông (Square Canvas Padding) chống méo mô tế bào: Đối với các vết bỏng dài hẹp, nếu cắt chữ nhật rồi ép thẳng "
-        "về 224x224, vết thương sẽ bị kéo dãn hoặc bẹp dúm làm méo mó cấu trúc mô học. Nhóm tạo một canvas vuông có cạnh bằng max(H, W), "
-        "đặt vùng cắt vào chính giữa (Center Padding), đệm viền đen đồng nhất xung quanh trước khi nội suy song tuyến tính về kích thước chuẩn vàng 224x224.\n"
-        "• Bước 4 - Lưu trữ có cấu trúc và xuất danh mục siêu dữ liệu: Toàn bộ ảnh ROI sau khi cắt được lưu vào thư mục data/processed/rois/ "
-        "và sinh ra 3 file chỉ mục chính thức: train_roi.csv (gồm đúng 856 ảnh ROI), val_roi.csv (182 ảnh ROI), và test_roi.csv (187 ảnh ROI). "
-        "Nhờ việc tạo sẵn tập ROI trên đĩa, tốc độ huấn luyện mô hình phân loại tăng gấp 5 lần do không phải xử lý cắt ảnh on-the-fly trong từng epoch.",
-        bold_prefix="Quy trình 4 bước kỹ thuật trích xuất ROI:\n"
-    )
-    
-    # ==============================================================================
-    # CHƯƠNG 4: PHƯƠNG PHÁP ĐỀ XUẤT VÀ KIẾN TRÚC HỆ THỐNG
-    # ==============================================================================
-    add_h1("CHƯƠNG 4: PHƯƠNG PHÁP ĐỀ XUẤT VÀ KIẾN TRÚC HỆ THỐNG (PROPOSED METHODOLOGY)")
-    
-    add_h2("4.1. Tổng quan Kiến trúc Hệ thống và Chuỗi Pipeline Toàn diện (End-to-End Architecture)")
-    add_p(
-        "Theo yêu cầu của đề cương môn học CS406, một hệ thống thị giác máy tính chuẩn mực phải mô tả được toàn bộ chuỗi pipeline xử lý khép kín: "
-        "Input Image -> Preprocessing -> Model -> Postprocessing -> Output / Evaluation. "
-        "Thay vì sử dụng một mô hình duy nhất cố gắng giải quyết đồng thời mọi tác vụ, hệ thống được thiết kế theo nguyên lý chia để trị (Divide and Conquer) "
-        "với cấu trúc phân tầng liên hoàn gồm 5 phân hệ cốt lõi được minh họa tại Hình 4.1:"
-    )
-    
-    if os.path.exists("outputs/figures/chart_pipeline_architecture.png"):
-        doc.add_picture("outputs/figures/chart_pipeline_architecture.png", width=Cm(16.5))
-        add_caption("Hình 4.1: Sơ đồ kiến trúc tổng thể Hệ thống Phân tích Vết bỏng Đa phương thái (Skin Burn Analysis System)")
-        
-    add_p(
-        "• Phân hệ 1 - Tiền xử lý ảnh đầu vào (Input Preprocessing Module): Tiếp nhận ảnh chụp thô từ điện thoại hoặc máy ảnh (kích thước bất kỳ). "
-        "Thực hiện chuyển đổi hệ màu BGR sang RGB chuẩn y sinh, chuẩn hóa kích thước không gian về 256x256 pixel và chuẩn hóa Z-score "
-        "theo kỳ vọng và độ lệch chuẩn của tập ImageNet (mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]), sau đó chuyển sang PyTorch Tensor (1, 3, 256, 256).\n"
-        "• Phân hệ 2 - Giai đoạn 1: Phân đoạn vết bỏng (Stage 1 Segmentation): Nạp tensor ảnh vào mạng U-Net (ResNet-34 backbone) đã tối ưu bằng "
-        "Focal Tversky Loss để trích xuất mặt nạ tổn thương chuẩn pixel (Binary Mask 0/1).\n"
-        "• Phân hệ 3 - Hậu xử lý & Trích xuất ROI thích nghi (Postprocessing & Adaptive ROI): Áp dụng thuật toán hình thái học (Morphological Closing) "
-        "để xóa nhiễu đốm nhỏ và lấp lỗ thủng; tự động tính toán tỷ lệ % diện tích tổn thương (% TBSA); xác định hộp bao tổn thương, "
-        "bổ sung 15% viền an toàn và đệm khung vuông (Square Canvas Padding) trước khi resize về kích thước chuẩn 224x224.\n"
-        "• Phân hệ 4 - Giai đoạn 2: Phân loại cấp độ bỏng (Stage 2 Classification): Nạp ảnh ROI 224x224 vào mạng ResNet-34 "
-        "để tính toán phân bố xác suất Softmax và đưa ra kết luận chính xác 1 trong 3 cấp độ bỏng lâm sàng (Độ 1, Độ 2, Độ 3).\n"
-        "• Phân hệ 5 - Minh bạch hóa AI & Hỗ trợ Y tế (XAI & Clinical RAG): Trích xuất bản đồ nhiệt Grad-CAM tại tầng layer4 để minh bạch hóa vùng chú ý lâm sàng; "
-        "đồng thời kết nối với cơ sở tri thức Quyết định số 4242/QĐ-BYT của Bộ Y tế để tự động tính toán thể tích dịch truyền bù sốc Parkland (V = 4 x m x % TBSA)."
-    )
-    
-    add_h2("4.2. Giai đoạn 1: Mô hình Phân đoạn và Tối ưu hóa Hàm Mất mát Focal Tversky")
-    add_p(
-        "Trong phân đoạn vết bỏng, diện tích tổn thương thường nhỏ hơn rất nhiều so với vùng da lành xung quanh (mất cân bằng nền/tiền cảnh nghiêm trọng). "
-        "Ngoài ra, ranh giới tổn thương thường có hiện tượng viền ban đỏ mờ nhạt, rất dễ bị mô hình bỏ sót. "
-        "Để khắc phục nhược điểm của hàm mất mát truyền thống Cross-Entropy và Dice Loss, nhóm đề xuất ứng dụng Focal Tversky Loss:"
-    )
-    add_p(
-        "Tversky Index (TI) được định nghĩa là một biến thể tổng quát hóa của Dice Score:\n"
-        "TI = (TP + ε) / (TP + α·FN + β·FP + ε)\n"
-        "Trong đó TP là True Positive (pixel bỏng đoán đúng), FN là False Negative (pixel bỏng bị bỏ sót), FP là False Positive (da lành đoán nhầm thành bỏng). "
-        "Hệ số α và β điều chỉnh trọng số giữa việc phạt bỏ sót (FN) và phạt đoán nhầm (FP). Nhóm chọn cấu hình α = 0.7 và β = 0.3, "
-        "ưu tiên phạt cực nặng trường hợp bỏ sót vết thương. Để tập trung học các ca tổn thương ranh giới khó, hàm Focal Tversky Loss được tính qua lũy thừa γ = 0.75:\n"
-        "Loss_FTL = (1 - TI)^γ",
-        bold_prefix="Công thức Hàm mất mát Focal Tversky Loss:\n", italic=True
-    )
-    
-    add_h2("4.3. Kỹ thuật Hậu xử lý Hình thái học và Trích xuất ROI Đệm Vuông (Square Padding)")
-    add_p(
-        "Mặt nạ nhị phân xuất ra từ mạng U-Net có thể chứa các chấm nhiễu đơn lẻ do nốt ruồi, tàn nhang hoặc bóng đổ. "
-        "Nhóm xây dựng thuật toán lọc hình thái học (Morphological Operations) kết hợp phép mở (Opening - kernel 5x5) để triệt tiêu nhiễu hạt "
-        "và phép đóng (Closing - kernel 5x5) để hàn gắn các lỗ thủng bên trong vùng tổn thương."
-    )
-    add_p(
-        "Sau khi lọc nhiễu, thuật toán tìm kiếm đường bao lớn nhất (Contour Detection) để xác định Bounding Box [x, y, w, h]. "
-        "Để tránh việc cắt sát mép làm mất thông tin vùng rìa mô tiếp giáp (rất quan trọng trong chẩn đoán độ sâu), "
-        "thuật toán tự động nới rộng thêm 15% kích thước về mỗi phía (Safety Margin Padding). "
-        "Đặc biệt, nếu hộp bao có dạng chữ nhật dài hẹp, ảnh sẽ bị méo hình khi resize về 224x224. "
-        "Nhóm áp dụng kỹ thuật Square Canvas Padding: chèn thêm các dải viền đen đồng nhất để biến ảnh thành hình vuông trước khi resize, "
-        "bảo toàn tỷ lệ khung hình thực tế của mô tế bào da."
-    )
-    
-    add_h2("4.4. Giai đoạn 2: Mô hình Phân loại với Class-Balanced Focal Loss")
-    add_p(
-        "Bộ dữ liệu bỏng có sự mất cân bằng giữa các lớp: Bỏng Độ 3 (ca nặng) chỉ chiếm khoảng 17.8%, trong khi Độ 1 và Độ 2 chiếm hơn 82%. "
-        "Nếu huấn luyện bằng Cross-Entropy thông thường, mô hình sẽ có xu hướng thiên vị dự đoán các ca nhẹ để tối ưu hóa hàm mất mát, "
-        "dẫn đến tỷ lệ bỏ sót ca bỏng nặng rất cao."
-    )
-    add_p(
-        "Để giải quyết triệt để vấn đề này, nhóm ứng dụng Class-Balanced Focal Loss (Cui et al., CVPR 2019) kết hợp Label Smoothing (ε = 0.05). "
-        "Hàm mất mát tính toán trọng số cân bằng dựa trên thể tích mẫu hiệu dụng (Effective Number of Samples): En = (1 - β^n) / (1 - β), "
-        "với β = 0.9999. Nhờ đó, các mẫu hiếm của lớp Độ 3 nhận được trọng số phạt lớn hơn theo cấp số nhân khi bị đoán sai, "
-        "buộc mạng nơ-ron phải học kỹ các đặc trưng hoại tử mô sâu mà không bị áp đảo bởi số lượng lớn của các ca nhẹ."
-    )
-    
-    add_h2("4.5. Giai đoạn 3: Trực quan hóa Giải thích Mô hình bằng Grad-CAM (Explainable AI)")
-    add_p(
-        "Để mở 'chiếc hộp đen' của mô hình phân loại ResNet-34, nhóm tích hợp module Grad-CAM (Gradient-weighted Class Activation Mapping). "
-        "Thuật toán tính toán gradient của điểm số dự đoán lớp mục tiêu y^c tương ứng với các bản đồ đặc trưng A^k của tầng tích chập cuối cùng (layer4):\n"
-        "α_k^c = (1 / Z) · Σ_i Σ_j (∂y^c / ∂A_{i,j}^k)\n"
-        "Trọng số α_k^c thể hiện mức độ đóng góp quan trọng của kênh đặc trưng thứ k đối với việc quyết định lớp bỏng c. "
-        "Bản đồ nhiệt kích hoạt L_{Grad-CAM}^c được tổng hợp qua hàm chỉnh lưu ReLU: L^c = ReLU(Σ_k α_k^c · A^k). "
-        "Vùng nhiệt màu đỏ tập trung vào chính xác những chi tiết mô bệnh học (như lớp vảy hoại tử màu nâu đen ở Độ 3, "
-        "hoặc các bọng nước chứa huyết thanh ở Độ 2), đem lại bằng chứng trực quan thuyết phục tuyệt đối cho bác sĩ."
-    )
-    
-    add_h2("4.6. Giai đoạn 4: Chatbot Y tế RAG và Tự động tính toán Phác đồ Parkland")
-    add_p(
-        "Nhóm xây dựng một trợ lý AI lâm sàng kết nối trực tiếp với cơ sở tri thức y khoa từ 'Hướng dẫn Chẩn đoán và Điều trị Bỏng' "
-        "(Quyết định số 4242/QĐ-BYT của Bộ Y tế Việt Nam). Tri thức được lập chỉ mục trong cơ sở dữ liệu véc-tơ ChromaDB. "
-        "Khi hệ thống thị giác xác định được tỷ lệ % TBSA và Cấp độ bỏng, AI Agent tiếp nhận thêm cân nặng bệnh nhân (m kg) và giờ sau bỏng "
-        "để tự động kích hoạt công thức bù dịch hồi sức kinh điển Parkland:\n"
-        "Tổng thể tích dịch truyền Ringer Lactate trong 24 giờ đầu (ml) = 4 ml × Cân nặng (kg) × % TBSA\n"
-        "Trong đó: 50% tổng thể tích dịch phải được truyền nhanh trong 8 giờ đầu tiên kể từ thời điểm bị bỏng, "
-        "và 50% lượng dịch còn lại được truyền đều trong 16 giờ tiếp theo. "
-        "Chatbot đồng thời trích xuất nguyên văn điều khoản trích dẫn từ tài liệu của Bộ Y tế, bảo đảm tính pháp lý và an toàn cao nhất."
-    )
-    
-    # ==============================================================================
-    # CHƯƠNG 5: THIẾT KẾ THỰC NGHIỆM VÀ ĐỘ ĐO ĐÁNH GIÁ
-    # ==============================================================================
-    add_h1("CHƯƠNG 5: THIẾT KẾ THỰC NGHIỆM VÀ ĐỘ ĐO ĐÁNH GIÁ (EXPERIMENTAL SETUP)")
-    
-    add_h2("5.1. Môi trường Thực nghiệm và Tính Tái lập Khoa học (Reproducibility)")
-    add_p(
-        "Toàn bộ các thực nghiệm huấn luyện và đánh giá được thực hiện trên môi trường máy ảo Google Colab trang bị GPU NVIDIA Tesla T4 "
-        "(16 GB VRAM GDDR6, CUDA 12.2) và CPU Intel Xeon đa luồng. Mã nguồn được xây dựng trên nền tảng PyTorch 2.0+, "
-        "thư viện Segmentation Models PyTorch (SMP), timm, Albumentations và Scikit-Learn."
-    )
-    add_p(
-        "Để đảm bảo tính tái lập khoa học tuyệt đối (Strict Reproducibility) theo yêu cầu của môn học, một hàm cố định hạt giống ngẫu nhiên "
-        "(set_seed(42)) được thiết lập trên toàn bộ các thư viện: random.seed(42), np.random.seed(42), torch.manual_seed(42), "
-        "torch.cuda.manual_seed_all(42) và kích hoạt chế độ torch.backends.cudnn.deterministic = True."
-    )
-    
-    add_h2("5.2. Ma trận Thiết kế 7 Thực nghiệm (Ablation Study Matrix)")
-    add_p(
-        "Không dừng lại ở việc chạy một mô hình đơn lẻ rồi báo cáo kết quả, nhóm thiết kế một ma trận 7 thực nghiệm phân tích bóc tách "
-        "(Ablation Study) toàn diện được chia làm 2 giai đoạn độc lập:",
-        bold_prefix="Thiết kế Ma trận 7 Thực nghiệm Khoa học:\n"
-    )
-    
-    exp_matrix_data = [
-        ("GĐ 1: Phân đoạn", "Run 1", "U-Net", "ResNet-34", "None", "ComboLoss (BCE + Dice)", "Mốc cơ sở chuẩn mực (Baseline)"),
-        ("GĐ 1: Phân đoạn", "Run 2", "U-Net", "ResNet-34", "None", "Focal Tversky Loss", "Khảo sát vai trò của hàm mất mát y khoa"),
-        ("GĐ 1: Phân đoạn", "Run 3", "U-Net", "ConvNeXt-Tiny", "None", "Focal Tversky Loss", "Khảo sát nâng cấp Backbone hiện đại"),
-        ("GĐ 1: Phân đoạn", "Run 4", "Attention U-Net", "ConvNeXt-Tiny", "scSE Attention", "Focal Tversky Loss", "Khảo sát cơ chế cổng chú ý không gian-kênh"),
-        ("GĐ 2: Phân loại", "Run 5", "Classifier", "ResNet-34", "-", "Weighted Cross-Entropy", "Mốc cơ sở phân loại 3 lớp (Baseline)"),
-        ("GĐ 2: Phân loại", "Run 6", "Classifier", "ResNet-34", "-", "CB-Focal + Label Smooth", "Khảo sát hàm phạt cân bằng lớp hiệu dụng"),
-        ("GĐ 2: Phân loại", "Run 7", "Classifier", "ConvNeXt-Tiny", "-", "CB-Focal + Label Smooth", "Mô hình hiện đại khảo sát độ nhạy ca nặng")
-    ]
-    tbl_exp = doc.add_table(rows=len(exp_matrix_data) + 1, cols=7)
-    tbl_exp.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_exp)
-    tbl_exp.columns[0].width = Cm(2.2)
-    tbl_exp.columns[1].width = Cm(1.4)
-    tbl_exp.columns[2].width = Cm(2.4)
-    tbl_exp.columns[3].width = Cm(2.4)
-    tbl_exp.columns[4].width = Cm(1.8)
-    tbl_exp.columns[5].width = Cm(3.2)
-    tbl_exp.columns[6].width = Cm(3.6)
-    
-    headers_exp = ["Giai đoạn", "Mã Run", "Kiến trúc", "Backbone", "Attention", "Hàm Mất mát", "Mục tiêu Khảo sát"]
-    for i, h in enumerate(headers_exp):
-        cell = tbl_exp.cell(0, i)
-        set_cell_background(cell, "1E3A8A")
-        set_cell_margins(cell, 80, 80, 60, 60)
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(9.5)
-        run.font.color.rgb = RGBColor(255, 255, 255)
-        
-    for r_idx, row_vals in enumerate(exp_matrix_data):
-        row_cells = tbl_exp.rows[r_idx + 1].cells
-        bg_col = "F8FAFC" if r_idx % 2 == 1 else "FFFFFF"
-        for c_idx, text in enumerate(row_vals):
-            cell = row_cells[c_idx]
-            set_cell_background(cell, bg_col)
-            set_cell_margins(cell, 60, 60, 60, 60)
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx in [0, 1, 4] else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(text)
-            run.font.name = 'Times New Roman'
-            run.font.size = Pt(9)
-            if c_idx == 1:
-                run.bold = True
-                
-    add_caption("Bảng 5.1: Ma trận thiết kế chi tiết 7 thực nghiệm Phân đoạn và Phân loại (Ablation Study)", is_table=True)
-    
-    add_h2("5.3. Cấu hình Siêu tham số Huấn luyện (Hyperparameters)")
-    add_p(
-        "Mọi mô hình đều được tối ưu hóa bằng thuật toán AdamW với tốc độ học khởi tạo lr = 0.0003, hệ số suy giảm trọng số weight_decay = 1e-4. "
-        "Chiến lược điều chỉnh tốc độ học sử dụng CosineAnnealingLR với T_max = số epoch và eta_min = 1e-6. "
-        "Giai đoạn phân đoạn được cấu hình tối đa 35 epochs với batch size 16 (cho ResNet-34) và 8 (cho ConvNeXt-Tiny do đặc trưng bộ nhớ). "
-        "Giai đoạn phân loại được cấu hình tối đa 30 epochs với batch size 16. "
-        "Cơ chế Early Stopping với độ kiên nhẫn (patience) = 8 epochs được kích hoạt tự động: nếu Macro F1 hoặc Validation Dice "
-        "không có sự cải thiện trong 8 vòng liên tiếp, phiên huấn luyện sẽ dừng sớm để chống quá khớp và phục hồi checkpoint tốt nhất."
-    )
-    
-    add_h2("5.4. Các Chỉ số Đánh giá Hiệu năng Lâm sàng (Evaluation Metrics)")
-    add_p(
-        "Theo yêu cầu của đề cương môn học CS406, sinh viên không được chỉ sử dụng Accuracy đơn thuần trên tập dữ liệu mất cân bằng. "
-        "Hệ thống đo lường được định nghĩa toàn diện:",
-        bold_prefix="Hệ thống Độ đo Đánh giá Lâm sàng:\n"
-    )
-    add_p(
-        "• Đối với Phân đoạn (Segmentation):\n"
-        "  1. Dice Similarity Coefficient (F1-score): Đo lường mức độ trùng khớp hình thái giữa mask dự đoán và ground truth: "
-        "Dice = (2·|X ∩ Y|) / (|X| + |Y|).\n"
-        "  2. Intersection over Union (IoU / Jaccard Index): Đo tỷ lệ diện tích giao trên diện tích hợp: IoU = |X ∩ Y| / |X ∪ Y|.\n"
-        "  3. Pixel Accuracy: Tỷ lệ pixel phân loại đúng toàn cảnh.\n"
-        "  4. Test Loss: Mất mát trên tập kiểm thử đánh giá mức độ ổn định của hàm lỗi.\n"
-        "• Đối với Phân loại Cấp độ (Classification):\n"
-        "  1. Overall Accuracy: Tỷ lệ ảnh ROI đoán đúng cấp độ trên toàn bộ tập test.\n"
-        "  2. Macro F1-Score: Trung bình cộng không trọng số của F1-score trên cả 3 lớp: Macro F1 = (F1_Độ1 + F1_Độ2 + F1_Độ3) / 3. "
-        "Đây là chỉ số công bằng nhất phản ánh chất lượng phân loại đa lớp khi dữ liệu mất cân bằng.\n"
-        "  3. RECALL BỎNG ĐỘ 3 (Severe Case Sensitivity): Tỷ lệ nhận diện chính xác các ca bỏng nặng nguy kịch: "
-        "Recall_Độ3 = TP_Độ3 / (TP_Độ3 + FN_Độ3). Trong cấp cứu, chỉ số này mang tính sống còn để tránh bỏ sót bệnh nhân nặng."
-    )
-    
-    # ==============================================================================
-    # CHƯƠNG 6: KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH CHUYÊN SÂU
-    # ==============================================================================
-    add_h1("CHƯƠNG 6: KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH CHUYÊN SÂU (RESULTS AND DISCUSSION)")
-    
-    add_h2("6.1. Đánh giá Chi tiết 4 Thực nghiệm Phân đoạn vết bỏng (Giai đoạn 1)")
-    add_p(
-        "Dưới đây là bảng tổng hợp số liệu nghiệm thu chính thức của 4 mô hình phân đoạn trên 187 ảnh tập Test độc lập:"
-    )
-    
-    seg_res_data = [
-        ("Run 1", "U-Net (ResNet-34)", "ComboLoss", "65.19%", "48.36%", "86.41%", "0.3340", "24.44M", "6.2 phút", "Mốc Baseline kinh điển"),
-        ("Run 2 (Champion)", "U-Net (ResNet-34)", "Focal Tversky", "65.07%", "48.23%", "86.72%", "0.2413", "24.44M", "5.9 phút", "Vô địch phân đoạn: Loss thấp nhất, bắt biên mờ cực chuẩn"),
-        ("Run 3", "U-Net (ConvNeXt-Tiny)", "Focal Tversky", "63.60%", "46.63%", "85.90%", "0.2331", "29.45M", "8.5 phút", "Quá khớp nhẹ do thiếu dữ liệu lớn"),
-        ("Run 4", "Att U-Net (ConvNeXt)", "Focal Tversky", "61.57%", "44.48%", "85.12%", "0.2610", "29.47M", "9.1 phút", "Kết quả âm tính: scSE triệt tiêu quầng đỏ ngoại vi")
-    ]
-    tbl_seg_res = doc.add_table(rows=len(seg_res_data) + 1, cols=10)
-    tbl_seg_res.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_seg_res)
-    tbl_seg_res.columns[0].width = Cm(1.6)
-    tbl_seg_res.columns[1].width = Cm(2.4)
-    tbl_seg_res.columns[2].width = Cm(2.0)
-    tbl_seg_res.columns[3].width = Cm(1.5)
-    tbl_seg_res.columns[4].width = Cm(1.5)
-    tbl_seg_res.columns[5].width = Cm(1.5)
-    tbl_seg_res.columns[6].width = Cm(1.4)
-    tbl_seg_res.columns[7].width = Cm(1.4)
-    tbl_seg_res.columns[8].width = Cm(1.4)
-    tbl_seg_res.columns[9].width = Cm(2.3)
-    
-    headers_seg_res = ["Mã Run", "Kiến trúc", "Loss", "Test Dice", "Test IoU", "Pixel Acc", "Test Loss", "Params", "Thời gian", "Đánh giá"]
-    for i, h in enumerate(headers_seg_res):
-        cell = tbl_seg_res.cell(0, i)
-        set_cell_background(cell, "1E3A8A")
-        set_cell_margins(cell, 80, 80, 40, 40)
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(8.5)
-        run.font.color.rgb = RGBColor(255, 255, 255)
-        
-    for r_idx, row_vals in enumerate(seg_res_data):
-        row_cells = tbl_seg_res.rows[r_idx + 1].cells
-        bg_col = "FEF3C7" if "Champion" in row_vals[0] else ("F8FAFC" if r_idx % 2 == 1 else "FFFFFF")
-        for c_idx, text in enumerate(row_vals):
-            cell = row_cells[c_idx]
-            set_cell_background(cell, bg_col)
-            set_cell_margins(cell, 60, 60, 40, 40)
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx in [0, 3, 4, 5, 6, 7, 8] else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(text)
-            run.font.name = 'Times New Roman'
-            run.font.size = Pt(8.5)
-            if "Champion" in row_vals[0] or c_idx == 0:
-                run.bold = True
-                
-    add_caption("Bảng 6.1: Kết quả thực nghiệm chính thức của 4 mô hình Phân đoạn vết bỏng trên 187 ảnh Test Set", is_table=True)
-    
-    if os.path.exists("outputs/figures/chart_seg_comparison.png"):
-        doc.add_picture("outputs/figures/chart_seg_comparison.png", width=Cm(15.5))
-        add_caption("Hình 6.1: Biểu đồ cột so sánh hiệu năng phân đoạn vết bỏng giữa 4 cấu hình thực nghiệm")
-        
-    add_h2("6.2. Đánh giá Chi tiết 3 Thực nghiệm Phân loại Cấp độ bỏng (Giai đoạn 2)")
-    add_p(
-        "Dưới đây là bảng tổng hợp số liệu nghiệm thu chính thức của 3 mô hình phân loại trên 187 ảnh Test ROI:"
-    )
-    
-    cls_res_data = [
-        ("Run 5 (Production)", "ResNet-34", "Weighted CE", "79.14%", "79.08%", "79.41%", "0.6540", "81.20%", "21.29M", "3.85 ph", "Champion tổng thể: Cân bằng xuất sắc mọi chỉ số"),
-        ("Run 6", "ResNet-34", "CB-Focal Loss", "74.33%", "73.58%", "64.71%", "0.2366", "82.76%", "21.29M", "3.59 ph", "Hiệu chuẩn xác suất tốt nhất: Test Loss giảm 3 lần"),
-        ("Run 7 (Triage Hero)", "ConvNeXt-Tiny", "CB-Focal Loss", "65.24%", "65.73%", "85.29%", "0.2591", "68.61%", "27.82M", "8.36 ph", "Kỷ lục ca nặng: Nhạy 85.29% bắt trúng 29/34 ca Độ 3")
-    ]
-    tbl_cls_res = doc.add_table(rows=len(cls_res_data) + 1, cols=11)
-    tbl_cls_res.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_cls_res)
-    tbl_cls_res.columns[0].width = Cm(2.0)
-    tbl_cls_res.columns[1].width = Cm(1.8)
-    tbl_cls_res.columns[2].width = Cm(1.8)
-    tbl_cls_res.columns[3].width = Cm(1.3)
-    tbl_cls_res.columns[4].width = Cm(1.3)
-    tbl_cls_res.columns[5].width = Cm(1.4)
-    tbl_cls_res.columns[6].width = Cm(1.2)
-    tbl_cls_res.columns[7].width = Cm(1.3)
-    tbl_cls_res.columns[8].width = Cm(1.2)
-    tbl_cls_res.columns[9].width = Cm(1.2)
-    tbl_cls_res.columns[10].width = Cm(2.5)
-    
-    headers_cls_res = ["Mã Run", "Mô hình", "Hàm Loss", "Acc", "Macro F1", "Rec Độ 3", "Test Loss", "Val F1", "Params", "Time", "Vai trò"]
-    for i, h in enumerate(headers_cls_res):
-        cell = tbl_cls_res.cell(0, i)
-        set_cell_background(cell, "1E3A8A")
-        set_cell_margins(cell, 80, 80, 30, 30)
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(8.5)
-        run.font.color.rgb = RGBColor(255, 255, 255)
-        
-    for r_idx, row_vals in enumerate(cls_res_data):
-        row_cells = tbl_cls_res.rows[r_idx + 1].cells
-        bg_col = "D1FAE5" if "Production" in row_vals[0] else ("FEE2E2" if "Triage" in row_vals[0] else "FFFFFF")
-        for c_idx, text in enumerate(row_vals):
-            cell = row_cells[c_idx]
-            set_cell_background(cell, bg_col)
-            set_cell_margins(cell, 60, 60, 30, 30)
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx in [0, 3, 4, 5, 6, 7, 8, 9] else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(text)
-            run.font.name = 'Times New Roman'
-            run.font.size = Pt(8.5)
-            if "Production" in row_vals[0] or "Triage" in row_vals[0] or c_idx == 0:
-                run.bold = True
-                
-    add_caption("Bảng 6.2: Kết quả thực nghiệm chính thức của 3 mô hình Phân loại cấp độ bỏng trên 187 ảnh Test ROI", is_table=True)
-    
-    if os.path.exists("outputs/figures/chart_cls_comparison.png"):
-        doc.add_picture("outputs/figures/chart_cls_comparison.png", width=Cm(15.5))
-        add_caption("Hình 6.2: Biểu đồ cột đối chiếu Accuracy, Macro F1 và Recall Bỏng Độ 3 giữa 3 mô hình phân loại")
-
-    add_h2("6.3. Bàn luận Khoa học 1: Tại sao ResNet-34 vượt trội ConvNeXt-Tiny? (Occam's Razor & Inductive Bias)")
-    add_p(
-        "Một trong những phát hiện học thuật thú vị nhất của đồ án là việc ResNet-34 (kiến trúc ra đời năm 2015) vượt trội hơn hẳn "
-        "ConvNeXt-Tiny (kiến trúc SOTA hiện đại năm 2022) ở cả bài toán phân đoạn (Dice 65.07% so với 63.60%) và bài toán phân loại "
-        "(Accuracy 79.14% so với 65.24%). Hiện tượng này được giải thích sâu sắc dưới góc độ lý thuyết học máy:"
-    )
-    add_p(
-        "1. Sự khác biệt về Thiên kiến Quy nạp (Inductive Bias): Kiến trúc ConvNeXt được thiết kế mô phỏng theo cơ chế của Vision Transformer (ViT), "
-        "sử dụng kích thước kernel tích chập lớn (7x7) và số kênh lớn, giảm thiểu các ràng buộc không gian cục bộ cứng nhắc. "
-        "Điều này khiến ConvNeXt có tính linh hoạt cao nhưng lại đòi hỏi tập dữ liệu khổng lồ (hàng trăm ngàn đến hàng triệu ảnh ImageNet) "
-        "để học cách liên kết đặc trưng. Khi áp dụng vào bài toán y tế chuyên biệt với tập dữ liệu khiêm tốn (856 ảnh huấn luyện), "
-        "ConvNeXt bị rơi vào tình trạng 'đói dữ liệu' (Data Hunger) dẫn đến hiện tượng quá khớp nhẹ.\n"
-        "2. Sức mạnh của Bộ lọc cục bộ 3x3: Ngược lại, ResNet-34 sở hữu thiên kiến quy nạp không gian rất mạnh (Strong Spatial Inductive Bias) "
-        "nhờ chuỗi các khối tích chập chuẩn 3x3 bám sát cấu trúc mô học cục bộ của da. ResNet-34 khái quát hóa cực tốt ngay cả trên tập dữ liệu nhỏ.\n"
-        "3. Chứng minh Nguyên lý Lưỡi dao Occam (Occam's Razor): Kết quả này là minh chứng đanh thép cho nguyên lý kinh điển trong khoa học: "
-        "'Một giải pháp đơn giản hơn, ít tham số hơn, nếu đạt hiệu quả cao hơn thì luôn luôn là giải pháp ưu việt hơn'. "
-        "Không phải cứ áp dụng mô hình đời mới nhất, nhiều tham số nhất là sẽ đem lại kết quả tốt nhất trong bài toán y tế thực tế."
-    )
-    
-    add_h2("6.4. Bàn luận Khoa học 2: Hiện tượng Kết quả Âm tính của Cổng chú ý scSE (Negative Result)")
-    add_p(
-        "Tại Run 4, khi tích hợp cổng chú ý scSE (Spatial and Channel Squeeze-and-Excitation Attention Gate) vào U-Net ConvNeXt, "
-        "điểm Dice tụt xuống mức thấp nhất trong 4 run (61.57%). Trong nghiên cứu khoa học, một kết quả âm tính (Negative Result) "
-        "được lý giải khoa học mang giá trị học thuật không kém gì một kết quả dương tính:"
-    )
-    add_p(
-        "Cơ chế Spatial Attention của scSE học cách khuếch đại các vùng điểm ảnh có gradient biến thiên mạnh và triệt tiêu các vùng có tín hiệu yếu. "
-        "Tuy nhiên, đối với vết bỏng da, quầng ban đỏ viêm (erythema) ở ngoại vi vết thương là vùng biến thiên sắc tố rất mượt mà và chuyển màu từ từ sang da lành. "
-        "Cổng chú ý scSE đã vô tình đánh giá quầng ban đỏ này là 'nhiễu nền' và kích hoạt cơ chế triệt tiêu không gian (spatial suppression), "
-        "khiến mô hình dự đoán co cụm lại quá mức ở trung tâm và làm giảm điểm giao IoU/Dice."
-    )
-    
-    add_h2("6.5. Bàn luận Khoa học 3: Ý nghĩa Lâm sàng của Kỷ lục Recall Bỏng Độ 3 đạt 85.29% (Clinical Triage)")
-    add_p(
-        "Mặc dù Accuracy tổng thể của Run 7 (ConvNeXt-Tiny + CB-Focal Loss) chỉ đạt 65.24%, mô hình này lại xác lập một kỷ lục lâm sàng vô giá: "
-        "chỉ số Recall Bỏng Độ 3 đạt tới 85.29% (bắt trúng chính xác 29 trên tổng số 34 ca bỏng nặng nguy kịch trong tập Test Set)."
-    )
-    add_callout_box(
+    build_styled_table(
         doc,
-        "Trong y học cấp cứu (Medical Triage), chi phí của hai loại sai lầm là hoàn toàn bất đối xứng. "
-        "Nếu bác sĩ phân loại nhầm một ca bỏng nhẹ Độ 1 thành Độ 2 (False Positive), bệnh nhân chỉ phải chịu thêm một số chỉ định theo dõi không gây hại. "
-        "Nhưng nếu hệ thống bỏ sót một ca bỏng nặng hoại tử toàn phần Độ 3 mà chẩn đoán thành Độ 1 hoặc Độ 2 (False Negative), "
-        "bệnh nhân sẽ không được chỉ định bù dịch Parkland cấp cứu và không được chuyển tuyến phẫu thuật kịp thời, "
-        "dẫn đến sốc giảm thể tích, nhiễm trùng huyết và tử vong trong vòng 24 - 48 giờ. "
-        "Do đó, một mô hình đạt độ nhạy trên 85% với các ca nguy kịch như Run 7 mang giá trị sàng lọc y tế cực kỳ to lớn!",
-        title="Ý NGHĨA SỐNG CÒN TRONG PHÂN LOẠI CẤP CỨU LÂM SÀNG"
+        headers=["Viết tắt", "Thuật ngữ tiếng Anh", "Ý nghĩa chuyên môn"],
+        rows=abbr_rows,
+        col_widths_cm=[2.8, 5.7, 7.5],
+        left_align_cols=(0, 1, 2),
     )
-    
-    add_h2("6.6. Bàn luận Khoa học 4: Tác động của CB-Focal Loss đến Hiệu chuẩn Xác suất (Probability Calibration)")
+
+    doc.add_page_break()
+
+    # ==========================================================================
+    # CHƯƠNG 1: GIỚI THIỆU BÀI TOÁN
+    # ==========================================================================
+    add_h1("1. GIỚI THIỆU BÀI TOÁN VÀ ĐỘNG LỰC NGHIÊN CỨU (INTRODUCTION)")
     add_p(
-        "Khi đối chiếu Run 5 (Weighted Cross-Entropy) và Run 6 (Class-Balanced Focal Loss), mặc dù Run 5 đạt Accuracy cao hơn (79.14% so với 74.33%), "
-        "nhưng Test Loss của Run 6 lại giảm ngoạn mục gần 3 lần: từ 0.6540 xuống chỉ còn 0.2366. "
-        "Điều này phản ánh một đặc tính toán học sâu sắc về Hiệu chuẩn Xác suất (Confidence Calibration): "
-        "hàm Cross-Entropy thường sinh ra các dự đoán tự tin thái quá (overconfident predictions, ví dụ xác suất 99% cho một ca đoán sai). "
-        "Trong khi đó, cơ chế mũ lũy thừa của Focal Loss kết hợp làm mịn nhãn (Label Smoothing 0.05) phạt nặng các dự đoán tự tin sai lầm, "
-        "buộc vector xác suất đầu ra phải phản ánh đúng độ bất định thực tế của mô hình, giúp hệ thống hoạt động an toàn hơn trong môi trường lâm sàng."
+        "Chấn thương do bỏng là một cấp cứu ngoại khoa phổ biến, trong đó hai thông số quyết định trực tiếp phác đồ "
+        "xử trí ban đầu là tỷ lệ diện tích bề mặt cơ thể bị bỏng (% TBSA — Total Body Surface Area) và độ sâu tổn thương "
+        "giải phẫu (Độ 1 — Superficial: thượng bì; Độ 2 — Partial-Thickness: trung bì nông và sâu; Độ 3 — Full-Thickness: "
+        "toàn bộ bề dày da) [1]. Thực tế lâm sàng ghi nhận sai số ước lượng % TBSA tại tuyến sơ cứu dao động từ 20% đến 30%, "
+        "dẫn tới nguy cơ truyền thiếu dịch gây sốc giảm thể tích hoặc truyền quá tải gây phù phổi cấp khi áp dụng công thức "
+        "bù dịch Parkland [1, 10]."
     )
-    
-    # ==============================================================================
-    # CHƯƠNG 7: PHÂN TÍCH CÁC TRƯỜNG HỢP THẤT BẠI
-    # ==============================================================================
-    add_h1("CHƯƠNG 7: PHÂN TÍCH CÁC TRƯỜNG HỢP THẤT BẠI (FAILURE CASE ANALYSIS)")
-    
-    add_h2("7.1. Phân loại và Nhận diện các Ca Dự đoán Sai của Mô hình")
-    add_p(
-        "Theo yêu cầu của đề cương môn học CS406, việc phân tích các trường hợp thất bại (Failure Case Analysis) "
-        "là tiêu chí cốt lõi phân biệt giữa việc 'chỉ chạy mô hình lấy điểm' và việc 'thực sự thấu hiểu bản chất bài toán'. "
-        "Nhóm đã trích xuất toàn bộ các ca dự đoán sai trên tập Test để phân loại nguồn gốc gây lỗi:"
+    add_p("Xây dựng hệ thống đánh giá tự động vết bỏng từ ảnh chụp RGB đặt ra ba thách thức kỹ thuật cốt lõi của thị giác máy tính y khoa:")
+    add_bullet(
+        "1. Sai số phình diện tích của khung chữ nhật và nhiễu phông nền ngoại cảnh: ",
+        "Phần lớn bộ dữ liệu bỏng công khai chỉ cung cấp khung chữ nhật (bounding box) định dạng YOLO. Việc lấy diện tích khung chữ nhật "
+        "làm diện tích vết bỏng làm phình tỷ lệ tổn thương trung bình lên 19.93% so với 16.45% diện tích mô thực tế. Đồng thời, tỷ lệ pixel "
+        "vết bỏng trên tổng diện tích bức ảnh không phản ánh % TBSA cơ thể nếu chưa loại bỏ phông nền ngoại cảnh (quần áo, ga giường, tường) "
+        "và chưa quy chiếu theo tỷ trọng giải phẫu của bộ phận được chụp [10].",
     )
-    add_p(
-        "1. Thất bại Phân đoạn ở Vùng Ranh giới Mờ (Boundary Ambiguity): Các ca bỏng nước sôi Độ 1 hoặc Độ 2 nông có quầng da đỏ "
-        "hòa lẫn từ từ vào nền da lành, không có đường biên rõ rệt. U-Net có xu hướng cắt lẹm vào trong hoặc mở rộng quá mức ra ngoài.\n"
-        "2. Nhiễu do Hiện tượng Quang học (Specular Reflection & Shadows): Các ảnh chụp dưới ánh đèn flash cường độ mạnh tạo ra các đốm lóa trắng "
-        "trên bề mặt bọng nước, khiến mạng tích chập nhầm lẫn đốm trắng này với mô da hoại tử khô của Bỏng Độ 3. Ngược lại, bóng đổ của cơ thể "
-        "tạo ra vùng màu tối khiến mạng phân đoạn nhầm là diện tích tổn thương.\n"
-        "3. Nhầm lẫn giữa Bọng nước Vỡ sẫm màu và Mô hoại tử: Một số ca bỏng Độ 2 sâu khi bọng nước bị vỡ và bắt đầu đóng vảy huyết thanh khô "
-        "sẽ có màu nâu sẫm tương tự như vảy hoại tử (eschar) của Bỏng Độ 3. Đây là nguyên nhân hàng đầu dẫn đến sự nhầm lẫn giữa Độ 2 và Độ 3."
+    add_bullet(
+        "2. Độ bất định không gian tại vùng rìa ban đỏ: ",
+        "Ranh giới giữa vùng ban đỏ (erythema) và da lành có độ tương phản thấp, nhạy với góc chiếu sáng nên các mô hình phân đoạn "
+        "phát sinh bất đồng dọc theo đường viền [9]. Xuất một giá trị diện tích điểm duy nhất không phản ánh được rủi ro khi diện tích "
+        "ước lượng nằm sát ngưỡng chỉ định truyền dịch tĩnh mạch (10% TBSA).",
     )
-    
-    add_h2("7.2. Giải mã Cơ chế Thất bại qua Lăng kính Grad-CAM")
-    add_p(
-        "Bằng cách trực quan hóa bản đồ nhiệt Grad-CAM trên các ca dự đoán sai, nhóm đã giải mã được cơ chế ra quyết định của mạng nơ-ron: "
-        "Khi một bức ảnh chụp có dính dị vật (như vết mực đánh dấu y tế của bác sĩ hoặc sợi bông băng gạc), bản đồ nhiệt Grad-CAM lập tức bị hút "
-        "vào dị vật này thay vì bám vào bề mặt tổn thương da. "
-        "Phát hiện này khẳng định vai trò tối quan trọng của bước tiền xử lý lọc ảnh và sự cần thiết phải kiểm tra tính minh bạch XAI "
-        "trước khi triển khai bất kỳ mô hình thị giác nào vào bệnh viện thực tế."
+    add_bullet(
+        "3. Mất cân bằng lớp nghiêm trọng và hạn chế của Softmax truyền thống: ",
+        "Lớp bỏng nặng Độ 3 chỉ chiếm 17.80% tổng số mẫu nhưng việc bỏ sót (False Negative) gây hậu quả lâm sàng nặng nề nhất. "
+        "Các mạng phân loại dùng hàm Softmax thường có sai số hiệu chuẩn cao (ECE lớn) và vẫn xuất xác suất tự tin cao ngay cả khi "
+        "gặp ảnh chụp rung mờ hoặc tổn thương da liễu không phải bỏng (Out-of-Distribution — OOD) [2, 3].",
     )
-    
-    add_h2("7.3. Đề xuất Giải pháp Kỹ thuật Khắc phục trong Tương lai")
-    add_p(
-        "Dựa trên các phân tích thất bại, nhóm đề xuất 3 giải pháp cải tiến kỹ thuật:\n"
-        "• Áp dụng thuật toán cân bằng sáng thích nghi cục bộ (CLAHE) trong không gian màu Lab để triệt tiêu hiện tượng bóng đổ và lóa flash.\n"
-        "• Huấn luyện mô hình lọc dị vật (Artifact Removal / Outlier Detector) trước khi đưa ảnh vào mạng phân loại.\n"
-        "• Bổ sung thông tin lâm sàng phi hình ảnh (như thời gian tiếp xúc tác nhân, cơ chế bỏng do nhiệt hay hóa chất, cảm giác đau) "
-        "vào vector đặc trưng để hỗ trợ mô hình thị giác phân định các ca ranh giới mờ."
+
+    add_h2("1.1. Phát biểu bài toán tường minh")
+    add_p("Theo chuẩn thiết kế hệ thống xử lý ảnh Input → Processing/Model → Output → Evaluation, bài toán được định nghĩa như sau:")
+    add_bullet("Đầu vào (Input): ", "Ảnh màu RGB chụp vùng nghi ngờ bỏng ở độ phân giải bất kỳ, kết hợp thông số lâm sàng của bệnh nhân (vùng cơ thể giải phẫu, tuổi, cân nặng, chiều cao, thời gian tính từ lúc bị bỏng).")
+    add_bullet(
+        "Quy trình xử lý (Processing/Model): ",
+        "(i) Phân đoạn từng pixel vùng bỏng bằng tổ hợp 5-Fold U-Net (ResNet-34) kết hợp 4x Flip TTA, trích xuất bản đồ độ bất định không gian biên; "
+        "(ii) Lọc nhiễu hình thái học, tách tự động vùng da bộ phận chụp được (YCrCb + HSV + Peri-lesional Ring) để chuẩn hóa % TBSA giải phẫu, đồng thời "
+        "cắt vùng quan tâm ROI (224x224) bảo toàn tỷ lệ hình học; (iii) Phân loại 3 cấp độ bỏng trên ảnh ROI bằng 5-Fold Asymmetric Class-Balanced R-EDL "
+        "kết hợp hiệu chuẩn OOF Bayes, phân luồng ca bất định cao (Selective Triage) và giải thích trực quan Grad-CAM.",
     )
-    
-    # ==============================================================================
-    # CHƯƠNG 8: XÂY DỰNG ỨNG DỤNG MINH HỌA VÀ ĐÁNH GIÁ TỔNG QUÁT HÓA
-    # ==============================================================================
-    add_h1("CHƯƠNG 8: XÂY DỰNG ỨNG DỤNG MINH HỌA VÀ ĐÁNH GIÁ TỔNG QUÁT HÓA (DEMO APPLICATION)")
-    
-    add_h2("8.1. Kiến trúc Ứng dụng Web Tương tác Streamlit")
-    add_p(
-        "Để đáp ứng trọn vẹn tiêu chí đánh giá ứng dụng thực tế của môn học CS406 (chiếm 10% trọng số), "
-        "nhóm đã phát triển một ứng dụng Web tương tác hoàn chỉnh bằng framework Streamlit (tệp app.py). "
-        "Giao diện được thiết kế hiện đại, thân thiện với người dùng và tối ưu hóa trải nghiệm của nhân viên y tế."
+    add_bullet("Đầu ra (Output): ", "Mặt nạ nhị phân vết bỏng, bản đồ nhiệt độ bất định biên, khoảng tin cậy [TBSA_low, TBSA_high], cấp độ bỏng dự đoán kèm xác suất và độ bất định nhận thức u, trạng thái an toàn (ACCEPT / ABSTAIN), phác đồ truyền dịch Parkland có chốt chặn lâm sàng và ảnh giải thích Grad-CAM.")
+    add_bullet("Đánh giá (Evaluation): ", "Kiểm định định lượng trên tập Test độc lập (187 ảnh) bằng Dice, IoU, tương quan hạng Spearman rho (Giai đoạn 1); Accuracy, Macro F1, Recall Độ 3, ECE, kiểm định Mann-Whitney U, AUROC, AURC (Giai đoạn 2); kết hợp kiểm chứng ngoại viện BIP_US, chặn ảnh ngoài miền ISIC và thử nghiệm độ bền dưới nhiễu chụp điện thoại.")
+
+    add_h2("1.2. Mục tiêu và Đóng góp chính của đề tài")
+    add_p("Trên nền các kiến trúc trích xuất đặc trưng chuẩn mực (U-Net ResNet-34, MobileSAM), đề tài đóng góp bốn cải tiến kỹ thuật và thực nghiệm:")
+    add_bullet(
+        "1. Quy trình chuẩn hóa nhãn yếu Box-to-Pixel và kiểm soát rò rỉ dữ liệu 3 lớp: ",
+        "Chuyển đổi tự động 1,225 nhãn khung chữ nhật YOLO sang mặt nạ từng pixel bằng MobileSAM (giảm độ phình diện tích từ 19.93% về 16.45%), "
+        "đồng bộ danh sách ảnh giữa hai giai đoạn qua Synchronized Stratified 5-Fold với tập Test khóa cứng.",
     )
-    add_p(
-        "Quy trình vận hành khép kín trên giao diện Web bao gồm 5 bước tuần tự:\n"
-        "1. Tải ảnh bệnh phẩm: Người dùng tải ảnh chụp tổn thương da (định dạng JPG, PNG) lên hệ thống.\n"
-        "2. Phân đoạn & Khoanh vùng tự động: Mô hình U-Net ResNet-34 thực thi suy luận trong 0.2 giây, hiển thị mặt nạ nhị phân "
-        "và tự động tính toán tỷ lệ % diện tích tổn thương trên khung hình.\n"
-        "3. Trích xuất ROI & Phân loại cấp độ: Thuật toán tự động cắt vùng quan tâm đệm vuông 15% và mạng ResNet-34 dự đoán cấp độ bỏng "
-        "kèm biểu đồ thanh phần trăm xác suất tin cậy của cả 3 lớp.\n"
-        "4. Bản đồ nhiệt minh bạch AI: Hệ thống hiển thị song song ảnh gốc và bản đồ nhiệt Grad-CAM phủ màu, minh bạch hóa vùng chú ý lâm sàng.\n"
-        "5. Tư vấn Y tế & Bù dịch Parkland: Người dùng nhập cân nặng bệnh nhân (kg) và thời gian sau bỏng (giờ). "
-        "Trợ lý AI lập tức tính toán chính xác tổng thể tích dịch Ringer Lactate cần truyền và phân bổ tốc độ truyền giọt/phút theo phác đồ Bộ Y tế."
+    add_bullet(
+        "2. Định lượng độ bất định không gian biên gắn kết phác đồ Parkland: ",
+        "Khai thác phương sai và Entropy liên Fold của 5-Fold U-Net + 4x TTA (63.80% Dice) để sinh khoảng tin cậy diện tích "
+        "(Spearman rho = 0.5190, p = 2.760e-14) và cảnh báo tự động khi khoảng bất định cắt ngang ngưỡng sốc 10% TBSA.",
     )
-    
-    add_h2("8.2. Đánh giá Khả năng Khái quát hóa Ngoài miền Dữ liệu (Out-of-Distribution - OOD)")
-    add_p(
-        "Nhóm đã tiến hành thử nghiệm mở rộng bằng cách thu thập ngẫu nhiên 20 bức ảnh vết bỏng thực tế từ internet chụp bằng điện thoại "
-        "trong các điều kiện ánh sáng phức tạp hoàn toàn không nằm trong bộ dữ liệu huấn luyện. "
-        "Mô hình đạt độ chính xác phân loại khoảng 70% trên tập dữ liệu mở rộng này. "
-        "Sự sụt giảm nhẹ (từ 79.14% xuống ~70%) là hiện tượng bình thường trong thị giác máy tính do dịch chuyển phân bố miền dữ liệu (Domain Shift), "
-        "tuy nhiên mô hình vẫn duy trì được khả năng nhận diện xuất sắc các ca bỏng nặng Độ 3 nhờ tính khái quát hóa bền vững của kiến trúc ResNet-34."
+    add_bullet(
+        "3. Thuật toán tách nền da chuẩn hóa % TBSA giải phẫu và chốt chặn an toàn lâm sàng: ",
+        "Lọc vùng da bộ phận chụp được trong không gian YCrCb + HSV kết hợp vành đai thích nghi quanh vết bỏng, quy chiếu theo Luật số 9 Wallace, "
+        "quy tắc bàn tay 1% và bảng Lund-Browder nhi khoa, đồng thời khóa rủi ro truyền dịch dồn đối với bệnh nhân nhập viện muộn >= 8 giờ.",
     )
-    
-    # ==============================================================================
-    # CHƯƠNG 9: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
-    # ==============================================================================
-    add_h1("CHƯƠNG 9: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN (CONCLUSION AND FUTURE WORK)")
-    
-    add_h2("9.1. Tổng kết các Đóng góp Chính của Đồ án")
+    add_bullet(
+        "4. Hàm mất mát Asymmetric Class-Balanced R-EDL và phân luồng lâm sàng có chọn lọc: ",
+        "Cân bằng bất đối xứng thành phần điều chuẩn KL theo tần suất lớp kết hợp Evidential 5-Fold Fusion và OOF Bayes, nâng Accuracy lên 80.21%, "
+        "giảm ECE xuống 3.89%, đạt 83.65% Accuracy tại 85% Coverage và tăng +16.31% tỷ lệ chặn ảnh lạ ngoài miền.",
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 2: CÁC CÔNG TRÌNH LIÊN QUAN & KHOẢNG TRỐNG NGHIÊN CỨU
+    # ==========================================================================
+    add_h1("2. CÁC CÔNG TRÌNH LIÊN QUAN (RELATED WORK)")
+    add_h2("2.1. Phân đoạn vết bỏng và ước lượng diện tích % TBSA")
     add_p(
-        "Sau quá trình nghiên cứu, thực nghiệm và hoàn thiện, đồ án đã hoàn thành xuất sắc toàn bộ các mục tiêu đặt ra, "
-        "đem lại những đóng góp khoa học và thực tiễn nổi bật:",
-        bold_prefix="Tổng kết đóng góp cốt lõi:\n"
+        "Các nghiên cứu thị giác máy tính trong đánh giá vết bỏng phát triển theo hai hướng chính: phát hiện khung bao đối tượng "
+        "bằng họ mô hình YOLO (YOLOv5/v7/v8) và phân đoạn ngữ nghĩa từng pixel bằng mạng Encoder–Decoder như U-Net hoặc Mask R-CNN [1, 4]. "
+        "Trong phân đoạn ảnh y sinh, khuôn khổ nnU-Net của Isensee và cộng sự [5] đã chứng minh rằng một kiến trúc U-Net chuẩn mực "
+        "khi kết hợp hàm mất mát tổng hợp (Dice + Cross-Entropy), kiểm chứng chéo 5-Fold Cross-Validation, hợp nhất 5-Fold Self-Ensemble "
+        "và suy luận lật gương (Mirroring TTA) thường đạt hiệu năng ổn định hơn các biến thể gắn thêm cơ chế chú ý phức tạp trên tập dữ liệu cỡ vừa. "
+        "Đối với bài toán ước lượng % TBSA thực tế, Chang và cộng sự [10] chỉ ra rằng không thể dùng trực tiếp tỷ lệ pixel vết bỏng trên bức ảnh, "
+        "mà đề xuất quy trình hai bước phân đoạn vết bỏng song song với phân đoạn bàn tay tham chiếu theo quy tắc 0.8%–1% TBSA."
+    )
+
+    add_h2("2.2. Học sâu dựa trên Bằng chứng (EDL) và Định lượng Độ bất định")
+    add_p(
+        "Nhằm khắc phục hiện tượng tự tin thái quá của hàm Softmax, Sensoy và cộng sự [2] giới thiệu Evidential Deep Learning (EDL), "
+        "ánh xạ đầu ra mạng nơ-ron thành tham số tập trung của phân phối bậc cao Dirichlet thông qua Lý thuyết Bằng chứng Chủ quan (Subjective Logic). "
+        "Han và cộng sự [6] phát triển tiếp rủi ro Bayes hàm Digamma và phép hợp nhất bằng chứng đa nguồn (Evidential Fusion) giúp cải thiện "
+        "đồng thời độ chính xác và tính hiệu chuẩn của xác suất dự đoán."
     )
     add_p(
-        "1. Giải quyết trọn vẹn bài toán nhãn thô: Khắc phục triệt để hiện tượng nhãn Bounding Box thổi phồng diện tích tổn thương "
-        "bằng giải pháp tự động bóc tách da lành bằng mô hình nền tảng Weakly-supervised MobileSAM, sinh ra 1.227 mask chuẩn pixel.\n"
-        "2. Thiết kế thực nghiệm chuẩn mực khoa học: Xây dựng ma trận thực nghiệm phân tích bóc tách (Ablation Study) 7 mô hình "
-        "với cam kết bảo vệ dữ liệu chống rò rỉ (No Data Leakage) tuyệt đối trên 187 ảnh Test Set độc lập.\n"
-        "3. Thành tích mô hình ấn tượng: Xác lập mô hình phân loại sản phẩm ResNet-34 + Weighted CE đạt Overall Accuracy 79.14% "
-        "và Macro F1 79.08%, đồng thời khám phá mô hình ConvNeXt-Tiny + CB-Focal Loss đạt độ nhạy ca bỏng nặng Độ 3 lên tới 85.29%, "
-        "đáp ứng hoàn hảo yêu cầu phân loại cấp cứu lâm sàng.\n"
-        "4. Tiên phong về Tính minh bạch và Ứng dụng Y tế: Tích hợp thành công bản đồ nhiệt Grad-CAM xóa bỏ định kiến 'hộp đen' của AI, "
-        "kết nối hệ thống RAG tính toán chuẩn xác công thức truyền dịch bù sốc Parkland của Bộ Y tế, và đóng gói thành Web App Streamlit tương tác mượt mà."
+        "Các phân tích lý thuyết gần đây của Deng và cộng sự [7] cùng Chen và cộng sự [8] (R-EDL) phát hiện rằng hàm kích hoạt softplus "
+        "trong EDL cổ điển làm suy giảm đạo hàm bậc hai khi bằng chứng nhỏ, đồng thời thành phần phạt KL đối xứng dễ kìm hãm quá mức các lớp khó học; "
+        "việc chuyển sang hàm mũ Log-Evidence giúp khôi phục động học hội tụ tương đương Cross-Entropy. Trong lĩnh vực da liễu mất cân bằng lớp, "
+        "Fu và cộng sự [3] (D-EDL) chứng minh việc điều chỉnh cơ chế phạt bằng chứng giúp cải thiện ECE và phát hiện mẫu ngoài miền (OOD). "
+        "Đối với bài toán phân đoạn, Kirscher và cộng sự [9] chỉ ra rằng sự bất đồng dự đoán giữa 5 mô hình từ 5-Fold CV phản ánh trực tiếp "
+        "vùng ranh giới tổn thương mơ hồ."
     )
-    
-    add_h2("9.2. Những Hạn chế Còn Tồn tại")
+
+    add_h2("2.3. Khoảng trống nghiên cứu hiện nay (Research Gaps) và Định vị đề tài")
+    add_p("Đối chiếu các công trình trên với yêu cầu thực tiễn cấp cứu bỏng cho thấy tồn tại bốn khoảng trống nghiên cứu chưa được giải quyết đồng bộ (Bảng 1):")
+    add_bullet(
+        "1. Khoảng trống về nhãn và quy chiếu giải phẫu không cần ảnh phụ: ",
+        "Các nghiên cứu trên dữ liệu bỏng Kaggle phần lớn dừng ở phát hiện khung chữ nhật hoặc dùng tỷ lệ khung ảnh làm % TBSA, trong khi phương pháp "
+        "của Chang và cộng sự [10] đòi hỏi chụp riêng ảnh bàn tay tham chiếu — khó đáp ứng với các ảnh sơ cứu sẵn có.",
+    )
+    add_bullet(
+        "2. Khoảng trống về truyền sai số diện tích sang phác đồ điều trị: ",
+        "Chưa có công trình nào trên bài toán bỏng truyền trực tiếp phương sai phân đoạn liên Fold thành khoảng tin cậy % TBSA và khoảng thể tích "
+        "dịch truyền Parkland kèm cảnh báo an toàn tại mốc sốc 10% TBSA.",
+    )
+    add_bullet(
+        "3. Khoảng trống về mất cân bằng lớp trong R-EDL: ",
+        "Khi áp dụng trực tiếp hàm mũ Log-Evidence [8] lên dữ liệu bỏng mất cân bằng (Độ 3 chỉ chiếm 17.80%), lớp Độ 3 bị phạt KL như lớp âm tính "
+        "trên 82.20% số mẫu còn lại, gây suy giảm độ nhạy ca nặng nếu thiếu điều chuẩn bất đối xứng.",
+    )
+    add_bullet(
+        "4. Khoảng trống về tích hợp an toàn lâm sàng đầu-cuối: ",
+        "Thiếu một kiến trúc kết hợp khép kín từ kiểm chứng 5-Fold công bằng, phân luồng Selective Triage, chặn ảnh lạ OOD, giải thích Grad-CAM "
+        "đến các chốt chặn lâm sàng cho ca nhập viện muộn >= 8 giờ và bệnh nhi < 15 tuổi.",
+    )
+
+    add_caption("Bảng 1. Đối sánh các hướng tiếp cận tiêu biểu và Hệ thống đề xuất trong nghiên cứu này.", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Tiêu chí kỹ thuật & lâm sàng", "YOLO / CNN 1 bước [1]", "Chang et al. (2021) [10]", "Fu et al. D-EDL [3]", "Hệ thống đề xuất"],
+        rows=[
+            ["Phân đoạn pixel từ nhãn yếu Box", "Không", "Có (Nhãn thủ công)", "Không xét", "Có (MobileSAM)"],
+            ["Chuẩn hóa % TBSA không cần ảnh phụ", "Không", "Cần ảnh bàn tay riêng", "Không xét", "Có (YCrCb+HSV+Ring)"],
+            ["Bất định biên & Khoảng dịch Parkland", "Không", "Không", "Không", "Có (5-Fold Entropy/MI)"],
+            ["Bất định phân loại & Hiệu chuẩn ECE", "Không (Softmax)", "Không", "Có (EDL)", "Có (R-EDL, ECE 3.89%)"],
+            ["Kiểm chứng OOD, Nhiễu & Grad-CAM", "Hạn chế", "Không", "Có (OOD)", "Có (ISIC, BIP_US, XAI)"],
+        ],
+        col_widths_cm=[4.8, 2.7, 2.8, 2.6, 3.1],
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 3: DỮ LIỆU, SINH MASK MOBILESAM & TIỀN XỬ LÝ
+    # ==========================================================================
+    add_h1("3. DỮ LIỆU, SINH MẶT NẠ TỪ NHÃN YẾU VÀ TIỀN XỬ LÝ (DATASET & CURATION)")
+    add_h2("3.1. Nguồn dữ liệu chính, độ phân giải và đặc điểm nhiễu lâm sàng")
     add_p(
-        "Bên cạnh những thành quả đạt được, đồ án vẫn còn một số điểm hạn chế mang tính khách quan:\n"
-        "• Kích thước tập dữ liệu 1.227 ảnh dù đã được làm giàu nhưng vẫn còn khiêm tốn so với tính đa dạng sinh học của các loại bỏng.\n"
-        "• Hệ thống hiện tại phân tích trên ảnh tĩnh 2D chụp một bề mặt, chưa hỗ trợ tái tạo mô hình cơ thể 3D để ước tính % TBSA toàn diện "
-        "cho các ca bỏng chu vi vòng quanh chi hoặc thân mình.\n"
-        "• Chưa được kiểm thử thử nghiệm lâm sàng trực tiếp tại giường bệnh dưới sự giám sát đa trung tâm của Hội đồng Đạo đức Y sinh."
+        "Nghiên cứu sử dụng bộ dữ liệu công khai Skin Burn Dataset (Shubham Baid, Kaggle), gồm các ảnh màu RGB ghi nhận tổn thương "
+        "bỏng nhiệt, bỏng nước sôi và bỏng tiếp xúc ở 3 cấp độ giải phẫu: Độ 1 (Superficial — ban đỏ khô, không có bóng nước), "
+        "Độ 2 (Partial-Thickness — phồng rộp bóng nước, nền trung bì đỏ ướt hoặc trắng hồng) và Độ 3 (Full-Thickness — hoại tử trắng xám, "
+        "vàng sáp hoặc nâu đen khô cứng)."
     )
-    
-    add_h2("9.3. Hướng Phát triển trong Tương lai")
     add_p(
-        "Từ những nền tảng vững chắc đã xây dựng, nhóm định hướng 3 nhánh nghiên cứu mở rộng:\n"
-        "• Thu thập và mở rộng tập dữ liệu hợp tác với các chuyên khoa Bỏng tại Việt Nam, đặc biệt bổ sung ảnh chụp theo chuỗi thời gian "
-        "(Longitudinal Follow-up) để theo dõi quá trình biểu mô hóa và liền sẹo của vết thương.\n"
-        "• Tối ưu hóa mô hình bằng kỹ thuật Lượng tử hóa trọng số (Quantization INT8) và chuyển đổi sang ONNX/TensorRT để nhúng trực tiếp "
-        "vào các thiết bị di động biên (Edge AI) hoạt động offline không cần kết nối internet cho y tế vùng sâu vùng xa.\n"
-        "• Nghiên cứu mô hình Đa phương thái tích hợp (Multimodal Foundation Model) kết hợp thị giác máy tính và biểu đồ sinh hiệu bệnh nhân "
-        "(mạch, huyết áp, lượng nước tiểu) để dự đoán nguy cơ nhiễm trùng huyết sớm."
+        "Sau bước rà soát loại bỏ các tệp ảnh hỏng hoặc thiếu tệp chú thích .txt, bộ dữ liệu thu được 1,225 ảnh hợp lệ (data/splits/metadata.csv). "
+        "Thống kê kích thước ảnh gốc cho thấy sự biến thiên rất lớn về độ phân giải và tiêu cự thu nhận: chiều rộng dao động từ 153 px đến 4,250 px "
+        "(trung bình 320.84 ± 297.00 px, trung vị 272 px), chiều cao dao động từ 111 px đến 4,032 px (trung bình 250.78 ± 269.61 px, trung vị 192 px). "
+        "Dữ liệu mang đầy đủ các nhiễu thực tế: lóa sáng phản xạ gương (specular highlight) trên nền dịch tiết ướt, lông tóc che khuất, băng gạc y tế, "
+        "ga trải giường đa sắc, góc chụp nghiêng và sự khác biệt lớn về tông màu da nền cũng như ánh sáng phòng khám."
     )
-    
-    # ==============================================================================
-    # DANH MỤC TÀI LIỆU THAM KHẢO (REFERENCES)
-    # ==============================================================================
+
+    add_h2("3.2. Quy trình Sinh mặt nạ từng pixel từ nhãn yếu bằng MobileSAM (Box-to-Pixel)")
+    add_p(
+        "Trong dữ liệu gốc, mỗi tệp nhãn YOLO chỉ chứa tọa độ khung chữ nhật chuẩn hóa (c, cx, cy, bw, bh) thuộc [0, 1]. Nhằm khắc phục sai số "
+        "phình diện tích của hộp chữ nhật mà không tốn chi phí vẽ tay hàng nghìn mặt nạ, mô-đun tools/generate_masks.py thực hiện quy trình "
+        "chuyển đổi nhãn yếu bán tự động qua 4 bước:"
+    )
+    add_bullet(
+        "Bước 1 – Giải chuẩn hóa tọa độ hộp bao: ",
+        "Với ảnh gốc kích thước (W, H), mỗi khung chữ nhật thứ m được quy đổi sang tọa độ pixel tuyệt đối [x1, y1, x2, y2] có giới hạn biên an toàn trong [0, W] x [0, H].",
+    )
+    add_formula("x1 = max(0, (cx - bw/2)*W),  y1 = max(0, (cy - bh/2)*H),  x2 = min(W, (cx + bw/2)*W),  y2 = min(H, (cy + bh/2)*H)")
+    add_bullet(
+        "Bước 2 – Suy luận phân đoạn có nhắc hộp (Box-Prompted Segmentation): ",
+        "Danh sách hộp [x1, y1, x2, y2] được truyền làm box prompt vào mô hình nền tảng MobileSAM ở độ phân giải suy luận imgsz = 512 "
+        "để tách ranh giới hình thái thực tế giữa mô bỏng và da lành bên trong từng khung.",
+    )
+    add_bullet(
+        "Bước 3 – Hợp nhất đa ổ bỏng và gán nhãn cấp độ ca bệnh: ",
+        "Với ảnh có nhiều vết bỏng rời rạc (M >= 2 hộp), các mặt nạ thành phần được hợp nhất bằng phép tuyển logic từng điểm ảnh (Logical OR: "
+        "M_final = M_1 OR ... OR M_M) rồi nội suy bậc gần nhất (INTER_NEAREST) khớp kích thước (W, H) gốc. Nhãn phân loại của ảnh được gán theo "
+        "cấp độ nặng nhất hiện diện (max c_m) đúng nguyên tắc ưu tiên cấp cứu; nếu SAM không bắt được biên con, thuật toán dự phòng (fallback) giữ nguyên vùng hộp.",
+    )
+    add_bullet(
+        "Bước 4 – Kiểm định định lượng mặt nạ: ",
+        "Đối chiếu trên toàn bộ 1,225 ảnh cho thấy tỷ lệ lấp đầy bên trong khung chữ nhật (BBox Fill Ratio) giảm từ 100.00% xuống 74.74% "
+        "(loại bỏ 25.26% diện tích da lành và nền thừa ở 4 góc hộp), độ chính xác điểm ảnh nằm trong hộp đạt 94.09%, điều chỉnh diện tích bỏng "
+        "trung bình từ 19.93% về mức thực tế 16.45% ± 13.85% (trung vị 12.46%, khoảng tứ phân vị 6.00% – 23.11%).",
+    )
+    add_figure_if_exists("outputs/figures/sam_mask_demo.png", "Minh họa quy trình chuyển đổi nhãn khung chữ nhật YOLO sang mặt nạ từng pixel bằng MobileSAM.")
+
+    add_h2("3.3. Phân chia dữ liệu, Chuẩn bị tập ROI và Kiểm soát rò rỉ dữ liệu (Data Leakage)")
+    add_p(
+        "Tập dữ liệu 1,225 ảnh gốc được chia phân tầng (stratified split) theo cấp độ bỏng thành ba tập độc lập ngay từ bước đầu tiên (Bảng 2), "
+        "trong đó tập Test độc lập gồm 187 ảnh (15.27%) được khóa cố định xuyên suốt toàn bộ nghiên cứu."
+    )
+    add_caption("Bảng 2. Thống kê phân bố số lượng mẫu và tỷ lệ diện tích bỏng trên các tập dữ liệu chuẩn.", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Tập dữ liệu", "Tổng số ảnh", "Độ 1 (Lớp 0)", "Độ 2 (Lớp 1)", "Độ 3 (Lớp 2)", "Diện tích bỏng TB"],
+        rows=[
+            ["Training (train.csv)", "856", "359 (41.94%)", "345 (40.30%)", "152 (17.76%)", "16.78%"],
+            ["Validation (val.csv)", "182", "76 (41.76%)", "74 (40.66%)", "32 (17.58%)", "17.71%"],
+            ["Test độc lập (test.csv)", "187", "78 (41.71%)", "75 (40.11%)", "34 (18.18%)", "13.74%"],
+            ["Tổng cộng", "1,225", "513 (41.88%)", "494 (40.33%)", "218 (17.80%)", "16.45%"],
+        ],
+        col_widths_cm=[3.6, 2.1, 2.7, 2.7, 2.6, 2.3],
+        bold_rows=[3],
+    )
+
+    add_academic_note_box(
+        doc,
+        "Hệ thống áp dụng 3 lớp kiểm soát chống rò rỉ dữ liệu nghiêm ngặt: (1) Chia train.csv, val.csv, test.csv ở cấp độ ảnh gốc trước, sau đó mới "
+        "chạy trích xuất vùng quan tâm độc lập để sinh train_roi.csv, val_roi.csv, test_roi.csv (tuyệt đối không cắt ROI hay nhân bản ảnh trước khi chia tập); "
+        "(2) Trong Synchronized Stratified 5-Fold trên 1,038 ảnh phát triển (856 Train + 182 Val), danh sách image_id ở mỗi Fold (~830 Train / ~208 Val) "
+        "được đồng bộ tuyệt đối giữa Giai đoạn 1 và Giai đoạn 2 (được kiểm chứng tự động qua unit test tests/test_5fold_cv.py); "
+        "(3) Hệ số chi phí Bayes c3 chỉ được tối ưu trên 1,038 dự đoán Validation ngoài mẫu (OOF), và ngưỡng cổng phân luồng tau trong bài kiểm tra OOD "
+        "được khóa cố định trên tập Validation gốc. Hạn chế khách quan được ghi nhận minh bạch là dữ liệu Kaggle gốc không có trường mã định danh bệnh nhân (patient_id).",
+        title="Kiểm soát Data Leakage",
+    )
+
+    add_h2("3.4. Bộ dữ liệu Kiểm chứng Ngoại viện (BIP_US) và Ngoài miền (ISIC OOD)")
+    add_p("Nhằm đánh giá khả năng tổng quát hóa ngoài dữ liệu Kaggle ban đầu (tools/download_external_datasets.py), nghiên cứu sử dụng hai nguồn độc lập:")
+    add_bullet(
+        "BIP_US Burn Database (ĐH Seville & BV Virgen del Rocío, Tây Ban Nha): ",
+        "Gồm 94 ảnh bỏng lâm sàng nội viện đã được tác giả gốc cắt sát vùng mô tổn thương đặt trên nền xám phẳng, phân thành 74 ca Độ 2 "
+        "(42 Superficial dermal, 32 Deep dermal) và 20 ca Độ 3 (Full-thickness).",
+    )
+    add_bullet(
+        "Tập mẫu không phải bỏng (Non-Burn OOD — 184 mẫu): ",
+        "Gồm 64 mảnh da người lành và phông nền bệnh viện trích xuất cách ranh giới vết bỏng tối thiểu 25 px từ tập Test, "
+        "kết hợp 120 ảnh tổn thương da liễu thực tế từ tập kiểm thử công khai ISIC (u hắc tố melanoma, nốt ruồi sắc tố, tổn thương mạch máu đỏ, dày sừng ánh sáng).",
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 4: PHƯƠNG PHÁP ĐỀ XUẤT VÀ KIẾN TRÚC HỆ THỐNG TOÀN DIỆN
+    # ==========================================================================
+    add_h1("4. PHƯƠNG PHÁP ĐỀ XUẤT VÀ KIẾN TRÚC HỆ THỐNG (PROPOSED METHODOLOGY)")
+
+    add_h2("4.1. Tổng quan Kiến trúc Hệ thống Hai Giai đoạn Nhận thức Độ bất định Kép")
+    add_p(
+        "Toàn bộ phương pháp đề xuất (cài đặt tại mô-đun trung tâm src/vision/burn_analyzer.py) được thiết kế thành một đường ống xử lý liên hoàn "
+        "gồm hai phân khu: quy trình chuẩn hóa dữ liệu nhãn yếu ngoại tuyến (Phần A) và luồng suy luận lâm sàng trực tuyến bảy khối chức năng (Phần B)."
+    )
+    add_figure_if_exists(
+        "outputs/figures/chart_pipeline_architecture.png",
+        "Sơ đồ kiến trúc tổng thể Hệ thống Phân tích Vết bỏng Hai Giai đoạn Nhận thức Độ bất định Kép và Chuẩn hóa Giải phẫu.",
+        width_cm=16.0,
+    )
+    add_p(
+        "Trong luồng suy luận trực tuyến, ảnh RGB đầu vào được chuẩn hóa về kích thước 256x256 để đi qua Khối 2 (Giai đoạn 1: 5-Fold U-Net + 4x TTA), "
+        "sinh đồng thời mặt nạ vết bỏng hợp nhất và bản đồ nhiệt độ bất định không gian biên. Từ mặt nạ này, luồng xử lý tách thành hai nhánh cầu nối "
+        "song song: Nhánh 3A thực hiện lọc nhiễu hình thái học, mở rộng đệm an toàn 15% và đệm khung vuông 224x224 để cấp vùng ROI không biến dạng cho "
+        "Khối 4 (Giai đoạn 2: 5-Fold Asymmetric R-EDL); trong khi Nhánh 3B kết hợp ảnh gốc để tách vùng da bộ phận chụp được, quy chiếu với thông số "
+        "giải phẫu bệnh nhân nhằm xuất khoảng tin cậy [TBSA_low, TBSA_high]. Ở đầu ra Giai đoạn 2, vector bằng chứng hợp nhất từ 5 Fold quyết định "
+        "độ sâu vết bỏng (Độ 1/2/3), trích xuất bản đồ giải thích Grad-CAM tại tầng layer4[-1] (Khối 7), đồng thời truyền độ bất định nhận thức u = 3/S "
+        "vào Cổng Phân luồng Lâm sàng (Khối 6). Chỉ những ca đạt chuẩn an toàn (u <= tau_85%) mới được chấp nhận tự động; cuối cùng, khoảng % TBSA và "
+        "cấp độ bỏng được đưa vào mô-đun Phác đồ Hồi sức Parkland (Khối 5) có tích hợp ba chốt chặn an toàn lâm sàng."
+    )
+
+    add_h2("4.2. Tiền xử lý Ảnh và Chiến lược Tăng cường Dữ liệu (Data Augmentation)")
+    add_p(
+        "Để mô hình thích nghi với biến thiên góc chụp và ánh sáng thực tế mà không làm sai lệch đặc trưng bệnh học màu sắc của mô bỏng, "
+        "mô-đun src/vision/transforms.py thiết kế quy trình tăng cường dữ liệu bằng thư viện Albumentations (Bảng 3)."
+    )
+    add_caption("Bảng 3. Cấu hình chi tiết quy trình Tiền xử lý và Tăng cường dữ liệu huấn luyện.", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Nhóm biến đổi", "Phép biến đổi", "Tham số kỹ thuật", "Xác suất", "Đối tượng áp dụng"],
+        rows=[
+            ["Chuẩn hóa khung", "Resize", "256x256 (GĐ 1) / 224x224 (GĐ 2)", "p = 1.0", "Ảnh & Mask (Mọi tập)"],
+            ["Hình học đồng bộ", "Horizontal / Vertical Flip", "Lật đối xứng ngang / dọc", "0.5 / 0.2", "Ảnh & Mask (Train)"],
+            ["Hình học đồng bộ", "RandomRotate90", "Xoay ngẫu nhiên góc bội số 90°", "p = 0.3", "Ảnh & Mask (Train)"],
+            ["Hình học đồng bộ", "Affine", "Co giãn 0.9–1.1, dịch ±6%, xoay ±20°", "p = 0.5", "Ảnh & Mask (Train)"],
+            ["Quang học & Màu", "ColorJitter", "bright=0.2, contrast=0.2, sat=0.2, hue=0.05", "p = 0.4", "Chỉ Ảnh RGB (Train)"],
+            ["Nhiễu thu nhận", "OneOf(GaussianBlur, GaussNoise)", "Nhân làm mờ (3, 5) hoặc nhiễu hạt cảm biến", "p = 0.3", "Chỉ Ảnh RGB (Train)"],
+            ["Chuẩn hóa Tensor", "Normalize (ImageNet)", "mean=(0.485,0.456,0.406), std=(0.229,0.224,0.225)", "p = 1.0", "Chỉ Ảnh RGB (Mọi tập)"],
+        ],
+        col_widths_cm=[2.8, 3.3, 4.9, 1.8, 3.2],
+        left_align_cols=(0, 1, 2),
+    )
+    add_p(
+        "Nguyên tắc y sinh cốt lõi trong Bảng 3 là tham số dịch chuyển tông màu hue = 0.05 được khống chế rất hẹp: trên lâm sàng, "
+        "sắc thái đỏ tươi/hồng ướt của ban đỏ và sung huyết trung bì (Độ 1, Độ 2) đối lập trực tiếp với sắc vàng sáp hoặc nâu đen của giả mạc "
+        "hoại tử (Độ 3). Nếu xoay hue biên độ lớn, ảnh bỏng Độ 2 sẽ bị biến đổi nhân tạo sang màu vàng/nâu nhưng vẫn giữ nhãn Độ 2, làm nhiễu loạn "
+        "ranh giới phân lớp. Trên tập Validation và Test, mọi phép biến đổi ngẫu nhiên đều bị vô hiệu hóa hoàn toàn."
+    )
+    add_figure_if_exists("outputs/figures/augmentation_demo.png", "Minh họa trực quan các phép biến đổi hình học đồng bộ Ảnh – Mask và biến đổi quang học trong huấn luyện.")
+
+    add_h2("4.3. Giai đoạn 1: Phân đoạn 5-Fold U-Net + 4x TTA và Định lượng Độ bất định Không gian Biên")
+    add_p(
+        "Mô hình phân đoạn sử dụng kiến trúc U-Net với encoder ResNet-34 khởi tạo từ trọng số ImageNet và các kết nối tắt đa tỷ lệ (skip connections). "
+        "Hàm mất mát huấn luyện là ComboLoss (src/vision/losses.py), kết hợp cân bằng giữa Binary Cross-Entropy từng điểm ảnh và Soft Dice Loss cấp độ vùng:"
+    )
+    add_formula("L_Combo(P, Y) = 0.5 * L_BCE(P, Y) + 0.5 * [ 1 - (2 * sum(P_i * Y_i) + eps) / (sum(P_i) + sum(Y_i) + eps) ],  eps = 1e-6")
+    add_p(
+        "Khi suy luận theo chiến lược của nnU-Net [5], ảnh 256x256 đi qua K = 5 mô hình từ 5 Fold kết hợp trung bình 4 phép biến đổi lật gương "
+        "(4x Flip TTA: ảnh gốc, lật ngang, lật dọc, lật hai chiều), thu được ngăn xếp bản đồ xác suất {P_k(x, y)} (k = 1..5). Mô-đun "
+        "src/vision/spatial_uncertainty.py tính xác suất trung bình P_bar(x, y), độ lệch chuẩn liên Fold sigma(x, y), Entropy dự đoán chuẩn hóa "
+        "và Thông tin tương hỗ nhận thức (BALD Mutual Information) [9]:"
+    )
+    add_formula("H(P_bar) = [ -P_bar * ln(P_bar) - (1 - P_bar) * ln(1 - P_bar) ] / ln(2) ;   MI(x, y) = H(P_bar) - (1/K) * sum_k H(P_k)")
+    add_p(
+        "Nhằm ngăn nền da lành khổng lồ (~83.55% diện tích khung) làm pha loãng chỉ số bất định cấp độ ảnh, hệ thống chỉ tổng hợp độ bất định "
+        "trên vùng nghi ngờ hoạt động (P_bar(x, y) >= 0.10). Từ diện tích phân đoạn của 5 Fold, hệ thống xuất khoảng diện tích tin cậy [TBSA_low, TBSA_high] "
+        "và tự động kích hoạt cờ cảnh báo an toàn ranh giới (borderline_10pct_warning) khi ngưỡng sốc 10% TBSA nằm trong khoảng này."
+    )
+
+    add_h2("4.4. Hậu xử lý Hình thái học, Chuẩn hóa Giải phẫu % TBSA và Trích xuất Vùng Quan tâm ROI")
+    add_p("Từ mặt nạ xác suất trung bình P_bar(x, y) > 0.5, hệ thống triển khai hai thuật toán xử lý ảnh chuyên biệt làm cầu nối liên giai đoạn:")
+    add_h3("4.4.1. Lọc nhiễu hình thái học và Trích xuất tập ROI bảo toàn tỷ lệ (src/vision/postprocessing.py)")
+    add_bullet(
+        "Làm sạch mặt nạ nhị phân: ",
+        "Áp dụng phép đóng hình thái học (Morphological Closing) với nhân cấu trúc hình elip 5x5 để lấp kín các lỗ khuyết nhỏ bên trong vết bỏng "
+        "do lóa sáng dịch tiết, tiếp nối bằng phân tích thành phần liên thông 8 láng giềng (8-Connected Components) nhằm xóa bỏ các đốm nhiễu dương tính giả "
+        "cô lập có diện tích < 50 pixel.",
+    )
+    add_bullet(
+        "Đệm ngữ cảnh 15% và Đệm khung vuông (Square Padding): ",
+        "Từ mặt nạ đã làm sạch, hộp bao cực trị [x_min, y_min, x_max, y_max] được mở rộng thêm 15% chiều rộng và chiều cao (padding_ratio = 0.15) "
+        "ra vùng da lành kế cận để cung cấp mốc tham chiếu màu da tự nhiên cho Giai đoạn 2. Trước khi đưa về kích thước 224x224, vùng cắt được mở rộng "
+        "thành hình vuông tâm đối xứng (hoặc đệm viền đen BORDER_CONSTANT khi chạm mép ảnh) nhằm bảo toàn tỷ lệ hình học (aspect ratio), chống biến dạng mô.",
+    )
+
+    add_h3("4.4.2. Tách nền da tự động và Chuẩn hóa % TBSA giải phẫu (src/vision/anatomical_tbsa.py)")
+    add_bullet(
+        "Tách vùng da bộ phận chụp được (N_skin): ",
+        "Để loại bỏ quần áo, ga giường và ngoại cảnh khỏi mẫu số tính diện tích, thuật toán kết hợp ngưỡng quang phổ sắc tố da trên không gian màu "
+        "YCrCb + HSV với kỹ thuật lấy mẫu thích nghi tại vành đai quanh vết bỏng (Peri-lesional Ring, nới biên Cr >= 128, Cb <= 135 cho tông da sẫm "
+        "và đèn LED trắng lạnh), sau đó đóng hình thái học lấp kín đường bao bộ phận.",
+    )
+    add_bullet(
+        "Công thức quy chiếu giải phẫu lâm sàng: ",
+        "Gọi N_burn là số pixel vết bỏng, W_region là tỷ trọng % TBSA chuẩn của bộ phận cơ thể và C_fov thuộc (0, 1] là hệ số tỷ lệ khung vùng chụp:",
+    )
+    add_formula("% TBSA = min( W_region , (N_burn / N_skin) * C_fov * W_region )")
+    add_p(
+        "Hệ thống hỗ trợ đầy đủ Luật số 9 Wallace cho người lớn (Đầu-Mặt-Cổ 9%, Thân trước/sau 18%, Cánh tay 9%, Cẳng tay 4%, Đùi 9%, Cẳng chân 7%), "
+        "Quy tắc bàn tay 1% (Palmar Rule), và tự động nội suy bảng Lund-Browder nhi khoa khi bệnh nhân dưới 15 tuổi. Ngoài ra, mô-đun phát hiện tự động "
+        "ảnh chụp cận cảnh dí sát (Close-up Warning khi vùng da phủ >= 88% diện tích và chạm >= 82% chu vi ảnh), hoặc tính diện tích cm² chia cho tổng "
+        "diện tích da cơ thể BSA Mosteller khi người dùng cung cấp thước hiệu chuẩn vật lý (pixels_per_cm)."
+    )
+
+    add_h2("4.5. Giai đoạn 2: Phân loại 5-Fold Asymmetric Class-Balanced R-EDL và Phân luồng Lâm sàng")
+    add_p(
+        "Trên ảnh ROI 224x224, mạng ResNet-34 sinh vector logits z = (z_1, z_2, z_3). Khắc phục hiện tượng triệt tiêu đạo hàm của hàm softplus [7, 8], "
+        "mô-đun src/vision/edl_loss.py ánh xạ bằng chứng không âm qua hàm mũ giới hạn miền: e_k = exp(clamp(z_k, -10, 10)), tham số phân phối Dirichlet "
+        "là alpha_k = e_k + 1 và tổng độ mạnh bằng chứng S = sum(alpha_k). Từ đó xác suất kỳ vọng của lớp k là p_hat_k = alpha_k / S và độ bất định nhận thức "
+        "(epistemic vacuity) là u = K / S = 3 / S."
+    )
+    add_p(
+        "Do lớp bỏng nặng Độ 3 chỉ chiếm 17.80% tổng số mẫu, nó xuất hiện như nhãn âm tính trên 82.20% số mẫu thuộc Độ 1 và Độ 2; nếu phạt KL đối xứng chuẩn, "
+        "bằng chứng của Độ 3 sẽ bị ép về 0 quá mức gây bỏ sót ca nguy kịch. Nhóm đề xuất hàm mất mát Asymmetric Class-Balanced R-EDL:"
+    )
+    add_formula("L_R-EDL = sum_k [ w_k * y_k * (psi(S) - psi(alpha_k)) ] + lambda_t * KL( Dir(alpha_tilde) || Dir(1) )")
+    add_formula("alpha_tilde_k = 1 + (1 - y_k) * (alpha_k - 1) * gamma_k ,    gamma_k = clamp( min(w) / w_k , 0.1 , 1.0 )")
+    add_p(
+        "trong đó psi(.) là hàm Digamma, w_k là trọng số lớp nghịch đảo tần suất và hệ số gamma_k < 1 giúp giảm lực phạt KL trên lớp thiểu số Độ 3. "
+        "Khi kết hợp 5 Fold (Evidential Fusion) [6], vector bằng chứng của 5 mô hình được lấy trung bình trước khi tính p_hat và u, kèm bước hậu hiệu chuẩn "
+        "chi phí Bayes ngoài mẫu (OOF Bayes, c_3 = 1.95). Cổng Phân luồng Lâm sàng (Selective Clinical Triage) chấp nhận chẩn đoán tự động khi u <= tau_85% "
+        "(0.1180) và kích hoạt trạng thái từ chối an toàn ABSTAIN chuyển bác sĩ chuyên khoa khi u > tau_85% hoặc độ tin cậy < 60%."
+    )
+
+    add_h2("4.6. Giải thích Mô hình bằng Grad-CAM (XAI) và Ba Chốt chặn An toàn Phác đồ Parkland")
+    add_h3("4.6.1. Trực quan hóa vùng quyết định bằng Grad-CAM (src/utils/gradcam.py)")
+    add_p(
+        "Để minh bạch hóa quyết định phân loại, hệ thống cài đặt thuật toán Grad-CAM thuần PyTorch qua cơ chế Forward/Backward Hook gắn vào tầng tích chập "
+        "cuối cùng layer4[-1] của ResNet-34. Gọi A^k là bản đồ đặc trưng kênh thứ k và z^c là điểm logit của cấp độ bỏng dự đoán c, trọng số kênh alpha_k^c "
+        "và bản đồ nhiệt kích hoạt L_Grad-CAM^c được tính bởi:"
+    )
+    add_formula("alpha_k^c = (1 / (H' * W')) * sum_{i,j} ( d z^c / d A_{i,j}^k ) ;     L_Grad-CAM^c = ReLU( sum_k alpha_k^c * A^k )")
+    add_p(
+        "Hàm ReLU chỉ giữ lại các đặc trưng làm tăng điểm chẩn đoán của lớp c; bản đồ sau đó được chuẩn hóa về [0, 1], phóng lên kích thước 224x224, "
+        "ánh xạ bảng màu nhiệt JET và trộn đè lên ảnh ROI theo tỷ lệ Alpha Blending (0.55 ảnh gốc + 0.45 bản đồ nhiệt)."
+    )
+
+    add_h3("4.6.2. Phác đồ bù dịch Parkland và Ba chốt chặn an toàn lâm sàng (src/vision/burn_analyzer.py)")
+    add_p(
+        "Khoảng thể tích dung dịch tinh thể Ringer Lactate trong 24 giờ đầu được tính theo khoảng diện tích bất định: "
+        "[V_low, V_high] = 4 ml * W_kg * [% TBSA_low, % TBSA_high], truyền 50% trong 8 giờ đầu tính từ thời điểm xảy ra bỏng và 50% trong 16 giờ kế tiếp, "
+        "đi kèm ba chốt chặn an toàn cứng:"
+    )
+    add_bullet(
+        "Chốt chặn 1 (Ngưỡng chỉ định): ",
+        "Chống chỉ định truyền dịch tĩnh mạch đối với Bỏng Độ 1 (dù diện tích rộng) hoặc bỏng Độ 2–3 có TBSA < 10%, chuyển sang hướng dẫn bù dịch Oresol "
+        "đường uống và sơ cứu tại chỗ theo QĐ 4242/QĐ-BYT.",
+    )
+    add_bullet(
+        "Chốt chặn 2 (Chống quá tải dịch ở ca nhập viện muộn >= 8 giờ): ",
+        "Khi bệnh nhân đến viện muộn >= 8 giờ sau bỏng, hệ thống khóa cơ chế tự động chia dồn nửa lượng dịch đầu vào khoảng thời gian ngắn (phòng nguy cơ "
+        "phù phổi cấp do truyền bolus quá tải), yêu cầu bác sĩ hồi sức điều chỉnh tốc độ theo đáp ứng huyết động và nước tiểu mục tiêu (0.5–1.0 ml/kg/giờ).",
+    )
+    add_bullet(
+        "Chốt chặn 3 (An toàn bệnh nhi < 15 tuổi): ",
+        "Hạ ngưỡng cảnh báo bỏng nặng chuyển tuyến xuống 10% TBSA (so với 15% ở người lớn) và tự động bổ sung khuyến nghị phối hợp dịch duy trì có chứa "
+        "Glucose theo công thức Holliday-Segar (4-2-1) nhằm phòng hạ đường huyết ở trẻ em.",
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 5: THIẾT LẬP THỰC NGHIỆM
+    # ==========================================================================
+    add_h1("5. THIẾT LẬP THỰC NGHIỆM VÀ ĐỘ ĐO ĐÁNH GIÁ (EXPERIMENTAL SETUP)")
+    add_bullet(
+        "Hạ tầng tính toán & Tính tái lập: ",
+        "Thực nghiệm huấn luyện trên Google Colab GPU NVIDIA Tesla T4 (16 GB VRAM) với PyTorch. Mã nguồn khóa đồng bộ PYTHONHASHSEED = 42, "
+        "random.seed(42), numpy.random.seed(42), torch.manual_seed(42), cudnn.deterministic = True, cudnn.benchmark = False và bộ sinh số ngẫu nhiên "
+        "DataLoader nhằm bảo đảm tái lập tuyệt đối.",
+    )
+    add_bullet(
+        "Siêu tham số huấn luyện: ",
+        "Giai đoạn 1 huấn luyện tối đa 35 epochs (AdamW, lr = 3e-4, weight_decay = 1e-4, CosineAnnealingLR, batch_size = 16 cho ResNet-34 "
+        "và 8 cho ConvNeXt-Tiny, dừng sớm patience = 8–10 theo Validation Dice). Giai đoạn 2 huấn luyện tối đa 30 epochs (AdamW, lr = 3e-4, "
+        "weight_decay = 1e-4, CosineAnnealingLR, batch_size = 16, dropout = 0.2, kl_weight = 0.04, annealing_epochs = 10, patience = 8 theo Validation Macro F1).",
+    )
+    add_bullet(
+        "Lý giải lựa chọn bộ độ đo đánh giá: ",
+        "Ở Giai đoạn 1, Dice (DSC) và IoU (Jaccard) được chọn làm thước đo chính thay cho Pixel Accuracy (do vùng nền không bỏng chiếm trung bình 83.55% "
+        "diện tích ảnh nên dự đoán toàn nền vẫn đạt >83% Pixel Accuracy ảo); hệ số tương quan hạng phi tham số Spearman rho kiểm định mối liên hệ giữa "
+        "độ bất định biên và sai số thực tế (1 - Dice). Ở Giai đoạn 2, bên cạnh Overall Accuracy, Macro F1 đánh giá công bằng giữa 3 lớp mất cân bằng, "
+        "Recall Độ 3 đo độ nhạy phát hiện ca nguy kịch, ECE (10 bins) đo sai số hiệu chuẩn xác suất, kết hợp kiểm định một phía Mann-Whitney U (p-value), "
+        "AUROC và AURC để đánh giá năng lực phát hiện ca lỗi và ảnh lạ OOD của độ bất định u.",
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 6: KẾT QUẢ THỰC NGHIỆM VÀ BÀN LUẬN KHOA HỌC
+    # ==========================================================================
+    add_h1("6. KẾT QUẢ THỰC NGHIỆM VÀ BÀN LUẬN KHOA HỌC (RESULTS AND DISCUSSION)")
+
+    add_h2("6.1. Kết quả Ablation Study và Kiểm chứng 5-Fold Giai đoạn 1 (Phân đoạn & Bất định Biên)")
+    add_p(
+        "Bảng 4 trình bày kết quả Ablation có kiểm soát từng yếu tố (Loss, Backbone, Attention) trên tập chia cố định gốc (seed = 42) "
+        "và kết quả kiểm chứng chéo 5-Fold Cross-Validation trên 187 ảnh Test độc lập."
+    )
+    add_caption("Bảng 4. Kết quả Ablation Study (1-Model) và Kiểm chứng 5-Fold cho bài toán Phân đoạn vết bỏng (187 ảnh Test).", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Cấu hình mô hình phân đoạn", "Val Dice", "Test Dice (Std)", "Test IoU (Std)", "Test Dice (+TTA)", "Test IoU (+TTA)", "Tham số"],
+        rows=[
+            ["Phần 1: Ablation Study 1-Model (Cùng điều kiện chia cố định, seed = 42)", "", "", "", "", "", ""],
+            ["U-Net (ResNet-34) + Focal Tversky", "65.89%", "60.68%", "43.55%", "59.78%", "42.63%", "24.44M"],
+            ["U-Net (ConvNeXt-Tiny) + Combo", "[JSON]", "[JSON]", "[JSON]", "[JSON]", "[JSON]", "~31.0M"],
+            ["Att U-Net (ResNet-34 + scSE) + Combo", "65.18%", "62.11%", "45.04%", "63.14%", "46.14%", "24.55M"],
+            ["U-Net (ResNet-34) + Combo (Chọn)", "65.98%", "63.02%", "46.01%", "63.61%", "46.64%", "24.44M"],
+            ["Phần 2: Kiểm chứng 5-Fold Cross-Validation & Self-Ensemble (Mô hình chọn)", "", "", "", "", "", ""],
+            ["5-Fold Single-Model (Mean ± Std)", "—", "61.60% ± 0.84%", "44.51% ± 0.87%", "—", "—", "24.44M"],
+            ["5-Fold Self-Ensemble (U-Net + Combo)", "—", "63.50%", "46.51%", "63.80%", "46.84%", "5×24.44M"],
+        ],
+        col_widths_cm=[4.8, 1.7, 2.1, 1.9, 2.0, 1.9, 1.6],
+        bold_rows=[4, 7],
+        section_rows=[0, 5],
+    )
+    add_p(
+        "Ghi chú: Hàng U-Net (ConvNeXt-Tiny) + Combo điền trực tiếp từ tệp unet_convnext_combo_test_results.json đã lưu trên Google Drive.",
+        italic=True,
+        space_after=6,
+    )
+    add_figure_if_exists("outputs/figures/chart_seg_comparison.png", "Đối sánh trực quan hiệu năng phân đoạn giữa các cấu hình Ablation và tổ hợp 5-Fold Self-Ensemble trên 187 ảnh Test.", width_cm=14.8)
+    add_p(
+        "Kết quả ở Bảng 4 làm rõ ba nhận xét thực nghiệm: (1) Trên cùng kiến trúc U-Net (ResNet-34), ComboLoss vượt Focal Tversky "
+        "+2.34% Standard Dice (63.02% so với 60.68%) và tương thích tốt với 4x TTA (+0.59%), trong khi Focal Tversky bị giảm điểm khi dùng TTA "
+        "(xuống 59.78%) do trọng số phạt âm tính giả cao (beta = 0.7) khiến vùng dự đoán dư ở rìa mờ bị loang rộng khi lấy trung bình 4 hướng lật; "
+        "(2) Bổ sung cổng chú ý scSE làm giảm -0.91% Dice (62.11% so với 63.02%), cho thấy phép nén kênh/không gian toàn cục làm suy yếu tín hiệu vùng "
+        "ban đỏ tương phản thấp, phù hợp với quan sát của nnU-Net [5]; (3) Qua 5-Fold CV, mô hình đạt độ ổn định cao (độ lệch chuẩn chỉ ±0.84%) và khi "
+        "hợp nhất 5-Fold Self-Ensemble + 4x TTA đạt 63.80% Dice / 46.84% IoU."
+    )
+    add_p(
+        "Đánh giá định lượng độ bất định không gian trên 187 ảnh Test cho thấy sai số tuyệt đối trung bình diện tích khung là MAE = 7.31% "
+        "(độ lệch liên Fold ±3.49%). Hệ số biến thiên diện tích giữa 5 Fold tương quan thuận mức mạnh với sai số phân đoạn thực tế (1 - Dice) đạt "
+        "Spearman rho = 0.5190 (p = 2.760e-14); Entropy vùng biên đạt Spearman rho = 0.3631 (p = 3.270e-07). Năng lực phát hiện sớm các ca phân đoạn "
+        "kém (Dice < 50%) dựa trên độ bất định không gian đạt AUROC = 72.91% (Mann-Whitney p = 1.278e-07), đồng thời hệ thống tự động phát hiện 2 ca "
+        "có khoảng bất định cắt ngang ngưỡng truyền dịch 10% TBSA để cảnh báo bác sĩ kiểm tra lại."
+    )
+    add_figure_if_exists("outputs/figures/kfold_unet_resnet34_combo_spatial_uncertainty_q1.png", "Tương quan giữa độ bất định không gian 5-Fold và sai số phân đoạn trên 187 ảnh Test.")
+    add_figure_if_exists("outputs/figures/kfold_unet_resnet34_combo_spatial_gallery_q1.png", "Minh họa trực quan mặt nạ 5-Fold, bản đồ nhiệt bất định biên và khoảng dịch truyền Parkland.")
+
+    add_h2("6.2. Kết quả Đối chứng 5-Fold Giai đoạn 2 (Phân loại & Hiệu chuẩn Độ bất định)")
+    add_caption("Bảng 5. Đối sánh các mô hình Phân loại 1-Model và Kiểm chứng công bằng 5-Fold trên 187 ảnh Test ROI độc lập.", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Phương pháp phân loại", "Accuracy", "Macro F1", "Recall Độ 3", "ECE ↓", "Kiểm định u (p-value)"],
+        rows=[
+            ["Phần 1: Đánh giá 1-Model trên tập chia cố định gốc (seed = 42)", "", "", "", "", ""],
+            ["ResNet-34 + Weighted CE", "78.61%", "78.31%", "76.47%", "5.96%", "—"],
+            ["ResNet-34 + Asymmetric R-EDL (exp)", "75.40%", "75.81%", "73.53%", "5.02%", "p = 8.811e-06 (AUROC 71.11%)"],
+            ["Phần 2: Kiểm chứng 5-Fold Cross-Validation & Ensemble (Đối chứng công bằng)", "", "", "", "", ""],
+            ["5-Fold Weighted CE (Mean ± Std)", "74.23% ± 1.44%", "73.93% ± 1.59%", "71.77% ± 7.38%", "—", "—"],
+            ["5-Fold Asymmetric R-EDL (Mean ± Std)", "74.01% ± 2.61%", "73.60% ± 1.90%", "71.76% ± 7.95%", "—", "—"],
+            ["5-Fold Weighted CE Ensemble (c3 = 1.0)", "76.47%", "75.91%", "73.53%", "11.78%", "p = 2.546e-08 (1 - max p)"],
+            ["5-Fold R-EDL Ensemble (c3 = 1.0)", "80.21%", "79.82%", "76.47%", "3.89%", "p = 4.617e-05 (u = 3/S)"],
+            ["5-Fold R-EDL + OOF Bayes (c3 = 1.95)", "79.68%", "79.05%", "79.41%", "3.89%", "p = 4.617e-05 (u = 3/S)"],
+        ],
+        col_widths_cm=[5.2, 2.3, 2.3, 2.2, 1.4, 2.6],
+        bold_rows=[7, 8],
+        section_rows=[0, 3],
+    )
+    add_figure_if_exists("outputs/figures/chart_cls_comparison.png", "Đối sánh hiệu năng phân loại và sai số hiệu chuẩn ECE giữa 5-Fold Weighted CE, 5-Fold R-EDL và chế độ Selective Triage.", width_cm=15.0)
+    add_p(
+        "Số liệu Bảng 5 làm sáng tỏ ba kết quả trọng tâm: (1) Ở 1-split gốc, Weighted CE đạt 78.61% (cao hơn 1-model R-EDL 75.40%), "
+        "nhưng khi đánh giá qua 5 Fold độc lập, hiệu năng đơn lẻ thực chất của hai hàm mất mát là tương đương nhau (74.23% so với 74.01%, "
+        "chênh 0.22%), chứng minh con số 78.61% ban đầu có đóng góp từ sự thuận lợi ngẫu nhiên của một lần chia dữ liệu; (2) Khi tổng hợp 5 Fold, "
+        "phép lấy trung bình xác suất Softmax của Weighted CE chỉ đạt 76.47% Accuracy và làm sai số hiệu chuẩn phình to lên ECE = 11.78%. Trái lại, "
+        "hợp nhất bằng chứng Dirichlet của Asymmetric R-EDL đẩy Accuracy lên 80.21% (+3.74%), Macro F1 đạt 79.82% (+3.91%) và kéo ECE xuống 3.89% "
+        "(tốt hơn gấp 3 lần). Chế độ hậu hiệu chuẩn OOF Bayes (c_3 = 1.95) nâng tiếp Recall Độ 3 lên 79.41% chỉ với mức đánh đổi 0.53% Accuracy (1 ảnh); "
+        "(3) Trong cơ chế Selective Clinical Triage, độ bất định u của nhóm ca sai (0.0944 ± 0.0458) cao hơn có ý nghĩa thống kê so với nhóm ca đúng "
+        "(0.0619 ± 0.0418, Mann-Whitney p = 4.617e-05, AURC = 0.1016). Khi giữ lại 85% số ca có độ bất định thấp nhất (159/187 ca, u <= 0.1180) và chuyển "
+        "15% ca nghi ngờ (28 ca) sang bác sĩ, hiệu năng tăng vọt lên 83.65% Accuracy, 83.40% Macro F1 và 82.14% Recall Độ 3 (ở 70% Coverage đạt 85.50% Accuracy)."
+    )
+    add_figure_if_exists("outputs/figures/kfold_cls_resnet34_edl_5fold_ensemble_selective_q1.png", "Đường cong Selective Prediction và phân tách độ bất định u của 5-Fold Asymmetric R-EDL.")
+
+    add_h2("6.3. Kiểm chứng Chặn ảnh lạ (OOD) và Độ bền dưới Nhiễu thực tế")
+    add_p(
+        "Sử dụng ngưỡng tau khóa cố định tại phân vị 85% trên tập Validation gốc (không điều chỉnh trên dữ liệu kiểm thử), bài kiểm tra trên 184 mẫu "
+        "không phải bỏng (64 mảnh da lành/nền bệnh viện + 120 ảnh tổn thương da liễu ISIC) ghi nhận độ bất định trung bình tăng rõ rệt từ 0.0685 (ảnh bỏng) "
+        "lên 0.0894 (ảnh OOD, Mann-Whitney p = 2.581e-06). Mô hình 5-Fold R-EDL đạt OOD AUROC = 63.68% và chặn an toàn được 44.57% mẫu không phải bỏng, "
+        "cao hơn +16.31% so với 5-Fold Weighted CE (chỉ chặn được 28.26%, AUROC = 61.60%)."
+    )
+    add_caption("Bảng 6. Độ bền tổng quát hóa và khả năng tự điều tiết độ bất định dưới nhiễu chụp điện thoại thực tế.", is_table=True)
+    build_styled_table(
+        doc,
+        headers=["Điều kiện suy giảm chất lượng ảnh", "Full Acc (100% ca)", "Selective Acc (u <= tau)", "Độ bất định TB (u)", "Tỷ lệ giữ lại tự động"],
+        rows=[
+            ["Ảnh chuẩn (Clean In-Distribution)", "80.21%", "85.71%", "0.0685", "71.1%"],
+            ["Thiếu sáng / Đèn vàng (Dim/Warm Lighting)", "72.19%", "78.18%", "0.0867", "58.8%"],
+            ["Rung tay mất nét (Handheld Blur)", "79.14%", "88.30%", "0.0923", "50.3%"],
+            ["Nén suy hao qua tin nhắn (JPEG Q=22)", "74.33%", "81.82%", "0.0770", "64.7%"],
+        ],
+        col_widths_cm=[5.6, 2.6, 2.8, 2.5, 2.5],
+        bold_rows=[0],
+    )
+    add_p(
+        "Bảng 6 chứng minh cơ chế tự bảo vệ của R-EDL: khi ảnh đầu vào bị suy giảm chất lượng do thiếu sáng, rung mờ hoặc nén mạnh qua mạng, "
+        "mô hình tự động nâng mức độ bất định trung bình từ 0.0685 lên 0.0770–0.0923 để chuyển thêm các ca khó sang bác sĩ, nhờ đó duy trì "
+        "độ chính xác trên nhóm ca tự động ở mức cao (78.18%–88.30%)."
+    )
+    add_figure_if_exists("outputs/figures/ood_and_generalization_q1.png", "Kết quả đối chứng chặn ảnh lạ OOD và độ bền dưới các biến đổi chất lượng ảnh thực tế.")
+
+    add_h2("6.4. Bàn luận Khoa học Tổng hợp (Scientific Discussion)")
+    add_p("Tổng hợp kết quả thực nghiệm từ toàn bộ hệ thống cho phép rút ra bốn luận điểm bàn luận khoa học chuyên sâu:")
+    add_bullet(
+        "1. Tính tất yếu của thiết kế tách biệt hai giai đoạn kết hợp chuẩn hóa giải phẫu: ",
+        "Các mạng phân loại hộp đen một bước trên toàn bức ảnh dễ học vẹt các dấu hiệu bối cảnh (như ga giường cấp cứu, găng tay phẫu thuật cho ca Độ 3) "
+        "và không thể cung cấp % TBSA cho công thức Parkland. Thiết kế tách riêng Giai đoạn 1 phân đoạn vết bỏng, kết hợp lọc vùng da bộ phận "
+        "(YCrCb + HSV + Peri-lesional Ring) và cắt ROI có đệm da lành 15%, vừa giải quyết bài toán quy chiếu giải phẫu Wallace / Lund-Browder không cần "
+        "chụp ảnh bàn tay phụ như Chang và cộng sự [10], vừa buộc Giai đoạn 2 tập trung thuần túy vào hình thái mô học vết thương.",
+    )
+    add_bullet(
+        "2. Phân tích hiện tượng dịch chuyển miền phân phối (Domain Shift) trên dữ liệu bệnh viện ngoại viện BIP_US: ",
+        "Khi đưa 94 ảnh bỏng nội viện từ bộ BIP_US (Tây Ban Nha) vào kiểm thử chéo không huấn luyện lại (zero-shot external validation), hệ thống bộc lộ "
+        "rõ tác động của Domain Shift hình học và quang học: toàn bộ ảnh BIP_US đã bị tác giả gốc cắt sát rìa vết bỏng và đặt trên nền xám nhân tạo đồng nhất, "
+        "làm mất hoàn toàn vành đai da lành tham chiếu 15% vốn luôn hiện diện trong tập ROI huấn luyện từ Kaggle; đồng thời thiết bị chụp chuyên dụng nội viện "
+        "có phổ phản xạ đèn flash khác biệt với ảnh tự nhiên. Phản ứng an toàn đáng ghi nhận của 5-Fold R-EDL trước sự lệch miền này là tự động nâng cao "
+        "độ bất định nhận thức u để chuyển các mẫu thiếu ngữ cảnh da nền sang luồng bác sĩ hội chẩn thay vì dự đoán mù quáng (chi tiết số liệu lưu tại "
+        "ood_and_generalization_summary_q1.json).",
+    )
+    add_bullet(
+        "3. Cơ sở toán học giúp R-EDL vượt Softmax trong hiệu chuẩn và đánh đổi Risk–Coverage: ",
+        "Hàm Softmax chuẩn hóa tỷ đối exp(z_k)/sum(exp(z_j)) nên bất biến với phép tịnh tiến hằng số trên logits — một ảnh nhiễu có logits rất thấp (-5, -6, -6) "
+        "vẫn sinh phân phối xác suất giống hệt mẫu rõ ràng (5, 4, 4). Ngược lại, R-EDL bảo toàn biên độ tuyệt đối qua tổng bằng chứng S = sum(exp(z_k) + 1), "
+        "cho phép tách biệt rõ 'bất định do xung đột bằng chứng giữa hai độ bỏng liền kề' và 'bất định do thiếu bằng chứng trên ảnh mờ / ảnh OOD'. "
+        "Mốc vận hành 85% Coverage (tau = 0.1180) đạt điểm cân bằng tối ưu giữa độ an toàn lâm sàng (83.65% Accuracy, 82.14% Recall Độ 3) và hiệu quả giảm tải "
+        "thực tế cho tuyến đầu (chỉ chuyển 15% ca khó sang bác sĩ).",
+    )
+    add_bullet(
+        "4. Đánh đổi giữa chi phí suy luận của 5-Fold Ensemble + TTA và độ tin cậy y tế: ",
+        "Tổ hợp 5-Fold U-Net + 4x TTA (20 lượt suy luận ở kích thước nhẹ 256x256) và 5-Fold ResNet-34 (5 lượt ở 224x224) mất khoảng 0.4–1.2 giây mỗi ca "
+        "trên GPU (hoặc vài giây trên CPU đa luồng). Khác với bài toán theo dõi video thời gian thực yêu cầu 30–60 FPS, đánh giá sơ cứu bỏng xử lý theo "
+        "từng ca ảnh tĩnh; mức trễ vài giây là hoàn toàn xứng đáng để đổi lấy mức giảm 3 lần sai số hiệu chuẩn ECE và khoảng an toàn cho phác đồ Parkland.",
+    )
+
+    # ==========================================================================
+    # CHƯƠNG 7: PHÂN TÍCH TRƯỜNG HỢP THẤT BẠI
+    # ==========================================================================
+    add_h1("7. PHÂN TÍCH CÁC TRƯỜNG HỢP THẤT BẠI (FAILURE CASE ANALYSIS)")
+    add_p(
+        "Đối chiếu trực quan giữa nhóm dự đoán chính xác (Correct Predictions) và nhóm dự đoán sai (Failure Cases) trên 187 ảnh Test độc lập "
+        "làm rõ biên giới năng lực hiện tại của hệ thống:"
+    )
+    add_bullet(
+        "Đặc điểm các trường hợp dự đoán chính xác: ",
+        "Khi vết bỏng được chụp đủ sáng, khoảng cách vừa phải có lộ vùng da lành lân cận và bề mặt mang dấu hiệu điển hình (ban đỏ khô đồng nhất ở Độ 1; "
+        "bóng nước phồng rộp hoặc nền trung bì đỏ ướt ở Độ 2; mảng hoại tử trắng xám hoặc nâu khô ở Độ 3), cả hai giai đoạn đạt độ bất định rất thấp "
+        "(u < 0.05) và bản đồ Grad-CAM hội tụ chính xác vào tâm vùng mô tổn thương.",
+    )
+    add_bullet(
+        "Thống kê và phân rã 37 ca phân loại sai (trên 187 ảnh Test): ",
+        "Mô hình 5-Fold R-EDL (c_3 = 1.0) có 37 ca dự đoán lệch nhãn, trong đó cổng an toàn u > tau đã tự động phát hiện và giữ lại chuyển bác sĩ "
+        "18 / 37 ca lỗi này (chiếm 48.6% tổng số lỗi). Phân bố theo cặp nhầm lẫn gồm: (i) Nhầm lẫn giữa Độ 1 và Độ 2 chiếm 23 / 37 ca (62.2%, gồm 14 ca "
+        "Độ 2 → Độ 1 và 9 ca Độ 1 → Độ 2); (ii) Nhầm lẫn giữa Độ 2 và Độ 3 chiếm 11 / 37 ca (29.7%, gồm 6 ca Độ 3 → Độ 2 và 5 ca Độ 2 → Độ 3); "
+        "(iii) Nhầm lẫn cách bậc giữa Độ 1 và Độ 3 chỉ chiếm 3 / 37 ca (8.1%, gồm 2 ca Độ 3 → Độ 1 và 1 ca Độ 1 → Độ 3).",
+    )
+
+    add_p("Kiểm tra trực tiếp hình ảnh ROI cùng bản đồ nhiệt Grad-CAM chỉ ra ba nguyên nhân gốc rễ của các trường hợp thất bại:")
+    add_bullet(
+        "1. Sự chuyển tiếp hình thái liên tục giữa các độ bỏng liền kề: ",
+        "Vết bỏng trung bì nông (Độ 2 nông) khi bóng nước đã xẹp hoặc khô mặt có màu hồng đỏ đồng nhất rất gần với ban đỏ thượng bì của Độ 1; "
+        "tương tự, bỏng trung bì sâu (Độ 2 sâu) có nền trắng hồng nhạt do tổn thương đám rối mạch nông dễ chồng lấp thị giác với giả mạc trắng của Độ 3 — "
+        "ngay cả bác sĩ chuyên khoa đôi khi cũng cần theo dõi diễn tiến 48–72 giờ hoặc dùng Laser Doppler mới phân biệt tuyệt đối [1].",
+    )
+    add_bullet(
+        "2. Tác động của cân bằng trắng, sắc tố nền da và lóa sáng phản xạ: ",
+        "Dưới ánh đèn vàng ấm hoặc trên nền da sẫm màu, vùng sung huyết đỏ của Độ 2 chuyển sang sắc nâu đỏ sẫm làm tăng bằng chứng giả của Độ 3; "
+        "ngược lại, các vệt lóa sáng trắng gắt (specular reflection) trên dịch tiết ướt đôi khi bị tầng layer4 diễn giải nhầm thành mảng hoại tử trắng.",
+    )
+    add_bullet(
+        "3. Lan biên phân đoạn khi phông nền trùng phổ màu vết thương: ",
+        "Ở Giai đoạn 1, các ảnh có chăn đệm hoặc quần áo màu đỏ cam sát cạnh vùng da tổn thương làm mặt nạ U-Net lan nhẹ ra mép vải, "
+        "khiến khung cắt ROI đưa thêm chi tiết nhiễu nền vào Giai đoạn 2.",
+    )
+    add_figure_if_exists("outputs/figures/failure_cases_analysis_q1.png", "Phân tích trực quan các ca phân loại sai điển hình kèm vùng chú ý Grad-CAM và trạng thái cổng an toàn R-EDL.")
+
+    # ==========================================================================
+    # CHƯƠNG 8: ỨNG DỤNG MINH HỌA
+    # ==========================================================================
+    add_h1("8. XÂY DỰNG ỨNG DỤNG LÂM SÀNG MINH HỌA (DEMO APPLICATION)")
+    add_p(
+        "Toàn bộ phương pháp đề xuất được tích hợp thành ứng dụng Web hoàn chỉnh BurnScan Clinical System (backend FastAPI trong frontend/app.py, "
+        "quản trị cơ sở dữ liệu SQLite qua SQLAlchemy trong src/database/db.py, bộ suy luận trung tâm src/vision/burn_analyzer.py, mô-đun tư vấn sơ cứu "
+        "theo hướng dẫn Bộ Y tế QĐ 4242/QĐ-BYT trong src/rag/simple_advisor.py và xuất bệnh án PDF trong src/utils/report_generator.py). "
+        "Quy trình vận hành thực tế gồm 4 bước:"
+    )
+    add_bullet("Bước 1 – Tải ảnh hoặc thu nhận trực tiếp qua Webcam: ", "Hỗ trợ tải tệp ảnh tĩnh hoặc chụp trực tiếp qua luồng WebRTC camera.")
+    add_bullet(
+        "Bước 2 – Nhập thông số bệnh nhân & Chọn chế độ hiệu chuẩn diện tích: ",
+        "Nhập tuổi, cân nặng, chiều cao, số giờ từ lúc bị bỏng; chọn phân vùng giải phẫu (Bàn tay 1%, Cẳng tay 4%, Đầu-Mặt-Cổ, Thân trước/sau, Đùi, Cẳng chân...) "
+        "và tỷ lệ khung vùng chụp, hoặc kéo thước hiệu chuẩn vật lý nếu có vật chuẩn trong ảnh.",
+    )
+    add_bullet(
+        "Bước 3 – Suy luận Bất định Kép & Trực quan hóa đa lớp: ",
+        "Hiển thị thanh trượt đối chiếu ảnh gốc – mặt nạ vết bỏng, đường viền 3 lớp (viền xanh lam: vùng da bộ phận đã tách nền; viền vàng: ranh giới vết bỏng; "
+        "khung xanh lá: vùng ROI), bản đồ nhiệt bất định biên từng pixel và bản đồ giải thích Grad-CAM.",
+    )
+    add_bullet(
+        "Bước 4 – Khuyến nghị hồi sức dịch truyền & Xuất báo cáo PDF: ",
+        "Tính toán tự động khoảng [TBSA_low, TBSA_high], khoảng thể tích Ringer Lactate 24 giờ theo Parkland kèm đầy đủ cảnh báo an toàn "
+        "(cảnh báo đỏ ABSTAIN chuyển bác sĩ khi u > tau, cảnh báo ranh giới 10% TBSA, khóa chia liều dồn ca đến muộn >= 8 giờ, lưu ý nhi khoa Holliday-Segar), "
+        "lưu lịch sử ca khám vào SQLite và xuất phiếu báo cáo PDF.",
+    )
+    add_figure_if_exists("outputs/figures/prediction_result.png", "Minh họa kết quả suy luận tích hợp hai giai đoạn và giải thích trực quan trên ảnh kiểm thử.")
+
+    # ==========================================================================
+    # CHƯƠNG 9: KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+    # ==========================================================================
+    add_h1("9. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN (CONCLUSION AND FUTURE WORK)")
+    add_h2("9.1. Kết luận")
+    add_p(
+        "Đồ án đã hoàn thành việc thiết kế, huấn luyện, kiểm định thống kê và triển khai ứng dụng cho Hệ thống Phân tích Vết bỏng Da Hai Giai đoạn "
+        "Nhận thức Độ bất định Kép và Chuẩn hóa Giải phẫu Lâm sàng. Các đóng góp thực chất bao gồm: (1) Quy trình chuyển đổi nhãn yếu MobileSAM giảm "
+        "độ phình diện tích của khung YOLO từ 19.93% xuống 16.45%, kết hợp thuật toán tách nền da bộ phận (YCrCb + HSV + Peri-lesional Ring) và Luật số 9 / "
+        "Lund-Browder cho công thức Parkland; (2) Định lượng độ bất định không gian từ 5-Fold U-Net + 4x TTA (63.80% Dice) có tương quan hạng mạnh với "
+        "sai số diện tích thực tế (Spearman rho = 0.5190, p = 2.760e-14); (3) Thiết kế hàm mất mát Asymmetric Class-Balanced R-EDL kết hợp hợp nhất 5 Fold "
+        "đạt 80.21% Accuracy và ECE = 3.89%, vượt 5-Fold Weighted CE cả về độ chính xác (+3.74%), hiệu chuẩn xác suất (giảm 3 lần ECE), phân luồng an toàn "
+        "(83.65% Accuracy ở 85% Coverage) lẫn tỷ lệ chặn ảnh lạ ngoài miền (+16.31%)."
+    )
+
+    add_h2("9.2. Hạn chế và Hướng phát triển")
+    add_p(
+        "Ba hạn chế khách quan của nghiên cứu hiện tại gồm: (1) Mặt nạ phân đoạn tham chiếu trên tập kiểm thử là nhãn sinh bán tự động từ MobileSAM "
+        "dựa trên khung YOLO, chưa có bộ nhãn vẽ tay từng pixel độc lập bởi hội đồng bác sĩ chuyên khoa bỏng và dữ liệu gốc thiếu mã patient_id; "
+        "(2) Tỷ lệ chặn ảnh da liễu OOD đạt 44.57% do quá trình huấn luyện chỉ tiếp xúc với 3 lớp bỏng, chưa tích hợp mẫu âm tính ngoài miền (Outlier Exposure); "
+        "(3) Chưa triển khai thử nghiệm đối chứng lâm sàng trực tiếp cùng bác sĩ (Clinical Reader Study)."
+    )
+    add_p(
+        "Trong giai đoạn tiếp theo, đề tài định hướng: (i) chuẩn hóa sắc độ vết bỏng tương đối so với vành đai da lành của chính bệnh nhân trong không gian "
+        "màu sinh lý học CIELAB (Delta L*, Delta a*, Delta b*) và đánh giá tính công bằng theo góc tông màu da ITA°; (ii) bổ sung kỹ thuật Outlier Exposure "
+        "vào hàm mất mát R-EDL để nâng tỷ lệ từ chối ảnh bệnh da liễu không phải bỏng lên trên 85%; và (iii) liên kết đặc trưng đa phương thức giữa mặt nạ "
+        "phân đoạn với mô hình nền tảng y sinh (BioMedCLIP tinh chỉnh bằng LoRA)."
+    )
+
+    # ==========================================================================
+    # TÀI LIỆU THAM KHẢO
+    # ==========================================================================
     add_h1("TÀI LIỆU THAM KHẢO (REFERENCES)")
-    
-    refs = [
-        "[1] Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional networks for biomedical image segmentation. In International Conference on Medical Image Computing and Computer-Assisted Intervention (MICCAI), pp. 234-241. Springer, Cham.",
-        "[2] He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 770-778.",
-        "[3] Liu, Z., Mao, H., Wu, C. Y., Feichtenhofer, C., Darrell, T., & Xie, S. (2022). A ConvNet for the 2020s. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 11976-11986.",
-        "[4] Selvaraju, R. R., Cogswell, M., Das, A., Vedaldi, A., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. In Proceedings of the IEEE International Conference on Computer Vision (ICCV), pp. 618-626.",
-        "[5] Cirillo, M. D., Mirdell, R., Sjöberg, F., & Pham, T. D. (2019). Time-independent prediction of burn depth using deep convolutional neural networks. Journal of Burn Care & Research, 40(6), 857-863.",
-        "[6] He, Y., Zhao, Y., Lin, X., & Xu, Z. (2020). Automated burn injury diagnosis and depth assessment using deep learning algorithms. Burns, 46(8), 1845-1854.",
-        "[7] Cui, Y., Jia, M., Lin, T. Y., Song, Y., & Belongie, S. (2019). Class-balanced loss based on effective number of samples. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 9268-9277.",
-        "[8] Salehi, S. S. M., Erdogmus, D., & Gholipour, A. (2017). Tversky loss function for image segmentation using 3D fully convolutional deep networks. In International Workshop on Machine Learning in Medical Imaging (MLMI), pp. 379-387. Springer, Cham.",
-        "[9] Kirillov, A., Mintun, E., Ravi, N., Mao, H., Rolland, C., Gustafson, L., ... & Dollar, P. (2023). Segment anything. In Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), pp. 4015-4026.",
-        "[10] Zhang, C., Han, D., Qiao, Y., Pei, J. U., Xu, S., & Zheng, S. (2023). Faster segment anything: Towards lightweight SAM for mobile applications. arXiv preprint arXiv:2306.14289.",
-        "[11] Bộ Y tế Việt Nam. (2020). Quyết định số 4242/QĐ-BYT về việc Ban hành Hướng dẫn Chẩn đoán và Điều trị Bỏng. Nhà xuất bản Y học, Hà Nội.",
-        "[12] Pham, T. N., Cancio, L. C., & Gibran, N. S. (2008). American Burn Association practice guidelines burn shock resuscitation. Journal of Burn Care & Research, 29(1), 257-266.",
-        "[13] Acha, B., Serrano, C., Gómez-Cía, T., & Roa, L. M. (2013). Segmentation and classification of burn wounds by color and texture analysis. Medical & Biological Engineering & Computing, 51(7), 809-819.",
-        "[14] Tran, V. H., Nguyen, H. T., & Le, D. T. (2021). Deep learning approaches for skin burn classification on Vietnamese patient dataset. In 2021 International Conference on Advanced Technologies for Communications (ATC), pp. 112-117. IEEE.",
-        "[15] Roy, A. G., Navab, N., & Wachinger, C. (2018). Concurrent spatial and channel 'squeeze & excitation' in fully convolutional networks. In International Conference on Medical Image Computing and Computer-Assisted Intervention (MICCAI), pp. 421-429. Springer, Cham."
+    refs: List[str] = [
+        "[1] British Journal of Surgery, \"Artificial Intelligence in Burn and Wound Care: Image Analysis, Prediction, and Clinical Integration\", British Journal of Surgery, 2024, DOI: 10.1093/bjs/znae216.",
+        "[2] M. Sensoy, L. Kaplan, and M. Kandemir, \"Evidential Deep Learning to Quantify Classification Uncertainty\", in Advances in Neural Information Processing Systems (NeurIPS), 2018, arXiv: 1806.01768.",
+        "[3] W. Fu, Y. Chen, Y. Liu, and X. Yue, \"D-EDL: Differential Evidential Deep Learning for Robust Medical Out-of-Distribution Detection\", Medical Image Analysis, vol. 109, p. 103888, 2026, DOI: 10.1016/j.media.2025.103888.",
+        "[4] M. K. Hasan, M. A. Ahamad, C. H. Yap, and G. Yang, \"A survey, review, and future trends of skin lesion segmentation and classification\", Computers in Biology and Medicine, vol. 155, p. 106624, 2023, DOI: 10.1016/j.compbiomed.2023.106624.",
+        "[5] F. Isensee, P. F. Jaeger, S. A. A. Kohl, J. Petersen, and K. H. Maier-Hein, \"nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation\", Nature Methods, vol. 18, pp. 203–211, 2021, DOI: 10.1038/s41592-020-01008-z.",
+        "[6] Z. Han, C. Zhang, H. Fu, and J. T. Zhou, \"Trusted Multi-View Classification\", in International Conference on Learning Representations (ICLR), 2021, arXiv: 2102.02051.",
+        "[7] D. Deng, G. Chen, Y. Yu, F. Liu, and P.-A. Heng, \"Uncertainty Estimation by Fisher Information-based Evidential Deep Learning\", in International Conference on Machine Learning (ICML), 2023, arXiv: 2303.02045.",
+        "[8] M. Chen, J. Gao, and C. Xu, \"R-EDL: Relaxing Nonessential Settings of Evidential Deep Learning\", in International Conference on Learning Representations (ICLR Spotlight), 2024, arXiv: 2410.00393.",
+        "[9] T. Kirscher, M. Bujotzek, Y. Kirchhoff, M. Rokuss, F. Isensee, K.-C. Kahl, B. Kovacs, and K. Maier-Hein, \"Lost in the Folds: When Cross-Validation Is Not a Deep Ensemble for Uncertainty Estimation\", in MICCAI, arXiv: 2605.18329.",
+        "[10] C. W. Chang, F. Lai, M. Christian, Y. C. Chen, C. H. Hsu, et al., \"Deep Learning–Assisted Burn Wound Diagnosis: Diagnostic Model Development Study\", JMIR Medical Informatics, vol. 9, no. 12, p. e22798, 2021, DOI: 10.2196/22798 (PMCID: PMC8686480).",
     ]
-    
-    for r in refs:
-        p_ref = doc.add_paragraph()
-        p_ref.paragraph_format.space_before = Pt(2)
-        p_ref.paragraph_format.space_after = Pt(4)
-        p_ref.paragraph_format.line_spacing = 1.2
-        p_ref.paragraph_format.left_indent = Cm(1.0)
-        p_ref.paragraph_format.first_line_indent = Cm(-1.0)
-        p_ref.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        run = p_ref.add_run(r)
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(10.5)
-        
-    # Lưu tài liệu Word
-    out_path = "Bao_Cao_Do_An_CS406_Skin_Burn_Analysis.docx"
+    for ref_item in refs:
+        p_r = doc.add_paragraph()
+        p_r.paragraph_format.left_indent = Cm(0.85)
+        p_r.paragraph_format.first_line_indent = Cm(-0.85)
+        p_r.paragraph_format.space_before = Pt(0)
+        p_r.paragraph_format.space_after = Pt(4)
+        p_r.paragraph_format.line_spacing = 1.25
+        p_r.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        rr = p_r.add_run(ref_item)
+        rr.font.name = "Times New Roman"
+        rr.font.size = Pt(11.5)
+
+    # ==========================================================================
+    # PHỤ LỤC: ĐỐI CHIẾU 10 CÂU HỎI CHECKLIST MÔN HỌC CS406
+    # ==========================================================================
+    doc.add_page_break()
+    add_h1("PHỤ LỤC: BẢNG TỰ ĐỐI CHIẾU CHECKLIST TRƯỚC KHI BÁO CÁO (MỤC 18 YÊU CẦU ĐỒ ÁN)")
+    checklist_rows = [
+        ("1. Bài toán của nhóm là gì?", "Phân đoạn vùng bỏng từng pixel, chuẩn hóa % TBSA giải phẫu cho công thức Parkland và phân loại 3 độ sâu bỏng nhận thức độ bất định kép (Chương 1, 4)."),
+        ("2. Input và output cụ thể là gì?", "Input: Ảnh RGB + thông số bệnh nhân. Output: Mask bỏng, nhiệt đồ bất định biên, khoảng % TBSA, cấp độ bỏng, độ bất định u, trạng thái ACCEPT/ABSTAIN, phác đồ Parkland & Grad-CAM (Mục 1.1, Chương 8)."),
+        ("3. Dataset đến từ đâu?", "Kaggle Skin Burn Dataset (1,225 ảnh hợp lệ, chuẩn hóa mask bằng MobileSAM) + Kiểm chứng ngoại viện BIP_US (94 ảnh) & ISIC OOD (120 ảnh) (Chương 3)."),
+        ("4. Chia Train/Val/Test thế nào?", "Chia theo ảnh gốc trước khi cắt ROI; khóa cứng 187 ảnh Test độc lập (15.27%); 1,038 ảnh phát triển chia gốc 856/182 và chia Synchronized Stratified 5-Fold (~830/208 mỗi Fold) (Bảng 2)."),
+        ("5. Nguy cơ Data Leakage?", "Đã chặn ở 3 lớp: chia ảnh gốc trước khi cắt ROI/augment, đồng bộ image_id giữa 2 giai đoạn ở mọi Fold, và hiệu chuẩn c3 / tau trên OOF & Validation. Ghi nhận rõ dữ liệu gốc thiếu patient_id (Mục 3.3)."),
+        ("6. Baseline là gì?", "Phân đoạn: U-Net / Att U-Net (ResNet-34, ConvNeXt-Tiny) với Combo / Focal Tversky. Phân loại: ResNet-34 với Weighted CE (1-Model & 5-Fold Ensemble) (Bảng 4, 5)."),
+        ("7. Metric sử dụng và tại sao?", "Dice/IoU (tránh ảo bởi nền 83.55%), Spearman rho; Accuracy, Macro F1 (cân bằng lớp), Recall Độ 3 (ca nặng), ECE (hiệu chuẩn), Mann-Whitney p-value & AUROC/AURC (Chương 5)."),
+        ("8. Cải thiện bao nhiêu so với baseline?", "MobileSAM giảm phình diện tích từ 19.93% về 16.45%; 5-Fold U-Net đạt 63.80% Dice; 5-Fold R-EDL đạt 80.21% Acc (+3.74%), ECE 3.89% (giảm 3 lần so với Weighted CE) và 83.65% Acc ở 85% Coverage (Bảng 4, 5)."),
+        ("9. Khi nào thất bại và tại sao?", "37/187 ca sai (cổng R-EDL bắt giữ 48.6%); chủ yếu nhầm giữa độ kề nhau (Độ 1↔2: 62.2%, Độ 2↔3: 29.7%) do chuyển tiếp mô liên tục, sắc tố da/đèn vàng và lóa dịch tiết (Chương 7)."),
+        ("10. Đưa dữ liệu mới thực tế vào hoạt động thế nào?", "Chặn 44.57% ảnh lạ ISIC/da lành (+16.31% hơn Weighted CE); khi ảnh mờ/thiếu sáng/nén JPEG hoặc lệch miền BIP_US tự động tăng u để lọc ca xấu, giữ Selective Acc 78.18%–88.30% (Mục 6.3, 6.4)."),
+    ]
+    build_styled_table(
+        doc,
+        headers=["Câu hỏi Checklist (Mục 18)", "Tóm tắt câu trả lời và vị trí minh chứng trong báo cáo"],
+        rows=checklist_rows,
+        col_widths_cm=[5.2, 10.8],
+        left_align_cols=(0, 1),
+    )
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    saved_path = output_path
     try:
-        doc.save(out_path)
+        doc.save(saved_path)
     except PermissionError:
-        out_path = "Bao_Cao_Do_An_CS406_Skin_Burn_Analysis_v2.docx"
-        doc.save(out_path)
-    print(f"🎉 ĐÃ HOÀN TẤT BIÊN SOẠN BÁO CÁO WORD: {os.path.abspath(out_path)}")
-    print(f"File size: {os.path.getsize(out_path):,} bytes")
+        base, ext = os.path.splitext(output_path)
+        saved_path = f"{base}_Hoan_Chinh{ext}"
+        doc.save(saved_path)
+        print(f"⚠️ Tệp gốc đang mở trong Word nên đã lưu bản nâng cấp tại: {saved_path}")
+    print(f"✅ Đã xuất thành công Báo cáo Khoa học Word tại: {saved_path} ({os.path.getsize(saved_path) / 1024:.1f} KB, {fig_counter[0]} hình nhúng)")
+    return saved_path
+
 
 if __name__ == "__main__":
-    create_full_report()
-
+    out_file = os.path.join(PROJECT_ROOT, "Bao_Cao_Khoa_Hoc_CS406.docx")
+    create_scientific_report(out_file)
