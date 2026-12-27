@@ -1,0 +1,16 @@
+{
+    "run_prefix": "kfold_unet_resnet34_combo",
+    "n_test_images": 187,
+    "mean_sample_dice": 0.5658,
+    "mean_abs_frame_area_err_pct": 7.31,
+    "mean_fold_area_std_pct": 3.49,
+    "mean_boundary_entropy": 0.9537,
+    "spearman_rho_entropy_vs_err": 0.3631,
+    "spearman_p_entropy_vs_err": 3.269731390023401e-07,
+    "spearman_rho_areacv_vs_err": 0.519,
+    "spearman_p_areacv_vs_err": 2.7602080606605127e-14,
+    "n_failed_masks_dice_lt_50": 65,
+    "failure_detection_auroc": 0.7291,
+    "mann_whitney_p_failed_vs_good": 1.2776636413127346e-07,
+    "n_borderline_10pct_tbsa_cases": 2
+}

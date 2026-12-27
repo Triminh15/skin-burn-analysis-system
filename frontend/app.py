@@ -52,6 +52,7 @@ from src.database.db import init_db, get_db, Patient, AnalysisSession
 from src.vision.burn_analyzer import BurnAnalyzer
 from src.vision.anatomical_tbsa import ANATOMICAL_REGIONS, get_age_adjusted_region_weight, estimate_mosteller_bsa_cm2
 from src.utils.report_generator import generate_burn_report_pdf
+from src.rag.protocol_retriever import get_care_protocol
 
 app = FastAPI(title="BurnScan Clinical System API", version="2.0.0")
 
@@ -334,6 +335,7 @@ async def analyze_burn(
     db.commit()
 
     clean_classification = {
+        "no_burn_detected": c.get("no_burn_detected", False),
         "predicted_degree": c.get("predicted_degree", "Độ 1"),
         "confidence": c.get("confidence", 0.0),
         "epistemic_uncertainty": c.get("epistemic_uncertainty"),
@@ -345,6 +347,14 @@ async def analyze_burn(
         "abstain_message": c.get("abstain_message", ""),
         "probabilities": c.get("probabilities", {}),
     }
+
+    care_protocol = get_care_protocol(
+        predicted_degree=clean_classification.get("predicted_degree", ""),
+        no_burn_detected=bool(clean_classification.get("no_burn_detected", False)),
+        is_abstaining=bool(clean_classification.get("is_abstaining", False)) or (float(clean_classification.get("confidence", 0.0)) < 60.0),
+        tbsa_pct=float(m.get("estimated_tbsa_pct", 0.0) or 0.0),
+        age=parsed_age,
+    )
 
     return sanitize_json({
         "status": "success",
@@ -359,6 +369,7 @@ async def analyze_burn(
         },
         "metrics": m,
         "classification": clean_classification,
+        "care_protocol": care_protocol,
         "images": {
             "original": f"/uploads/{original_filename}",
             "overlay": f"/uploads/{overlay_filename}",
@@ -433,6 +444,19 @@ async def get_session_detail(session_id: str, db: Session = Depends(get_db)):
         "urgent_triage": bool(s.urgent_triage),
     }
 
+    unc_candidate = os.path.join(UPLOAD_DIR, f"{s.session_uuid}_uncertainty.png")
+    has_unc_saved = os.path.exists(unc_candidate)
+
+    saved_no_burn = (s.burn_pixels == 0)
+    saved_conf = round(s.confidence, 1) if s.confidence else 0.0
+    saved_protocol = get_care_protocol(
+        predicted_degree=s.predicted_degree or "",
+        no_burn_detected=saved_no_burn,
+        is_abstaining=(not saved_no_burn) and (saved_conf < 60.0),
+        tbsa_pct=tbsa_val,
+        age=p_age,
+    )
+
     return sanitize_json({
         "status": "success",
         "session_id": s.session_uuid,
@@ -464,20 +488,23 @@ async def get_session_detail(session_id: str, db: Session = Depends(get_db)):
             "parkland_plan": parkland
         },
         "classification": {
+            "no_burn_detected": saved_no_burn,
             "predicted_degree": s.predicted_degree,
-            "confidence": round(s.confidence, 1) if s.confidence else 0.0,
+            "confidence": saved_conf,
             "probabilities": {
                 "Độ 1 (Superficial)": round(s.prob_deg_1, 1) if s.prob_deg_1 else 0.0,
                 "Độ 2 (Partial Thickness)": round(s.prob_deg_2, 1) if s.prob_deg_2 else 0.0,
                 "Độ 3 (Full Thickness)": round(s.prob_deg_3, 1) if s.prob_deg_3 else 0.0
             }
         },
+        "care_protocol": saved_protocol,
         "images": {
             "original": s.original_image_path,
             "overlay": s.overlay_image_path or s.original_image_path,
             "contours": s.contours_image_path or s.original_image_path,
             "roi": s.roi_image_path or s.original_image_path,
-            "gradcam": s.gradcam_image_path
+            "gradcam": s.gradcam_image_path,
+            "uncertainty_heatmap": f"/uploads/{s.session_uuid}_uncertainty.png" if has_unc_saved else None
         },
         "created_at": s.created_at.strftime("%d/%m/%Y %H:%M")
     })

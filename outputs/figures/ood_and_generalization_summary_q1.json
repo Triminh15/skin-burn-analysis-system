@@ -1,0 +1,106 @@
+{
+    "ood_safety_benchmark": {
+        "ood_sample_count": 184,
+        "ood_sources": "64 real healthy-skin/background patches + 120 external dermatology (ISIC) non-burn lesions",
+        "val_locked_tau_edl_85cov": 0.0937,
+        "id_mean_u_edl": 0.0685,
+        "ood_mean_u_edl": 0.0894,
+        "mann_whitney_p_ood_gt_id": 2.581449411943739e-06,
+        "edl_ood_auroc": 0.6368,
+        "edl_ood_aupr": 0.6064,
+        "edl_ood_reject_rate": 0.4457,
+        "edl_false_overconf_80_rate": 0.413,
+        "isic_dermatology_ood_subset": {
+            "n_isic_lesions": 120,
+            "edl_isic_auroc": 0.5828,
+            "edl_isic_reject_rate": 0.3833,
+            "edl_isic_false_overconf_80": 0.4667,
+            "wce_isic_auroc": 0.6104,
+            "wce_isic_reject_rate": 0.2333,
+            "wce_isic_false_overconf_80": 0.1417
+        },
+        "has_wce_comparison": true,
+        "val_locked_tau_wce_85cov": 0.4449,
+        "wce_ood_auroc": 0.616,
+        "wce_ood_aupr": 0.5946,
+        "wce_ood_reject_rate": 0.2826,
+        "wce_false_overconf_80_rate": 0.163
+    },
+    "realworld_shift_generalization": [
+        {
+            "shift_mode": "clean",
+            "label_short": "Clean ID\n(Standard)",
+            "full_acc": 0.8021,
+            "full_macro_f1": 0.7982,
+            "full_recall_deg3": 0.7647,
+            "mean_u": 0.0685,
+            "retained_coverage": 0.7112,
+            "selective_acc": 0.8571,
+            "selective_macro_f1": 0.8502
+        },
+        {
+            "shift_mode": "dim_warm_light",
+            "label_short": "Dim/Warm\nLighting",
+            "full_acc": 0.7219,
+            "full_macro_f1": 0.723,
+            "full_recall_deg3": 0.8235,
+            "mean_u": 0.0867,
+            "retained_coverage": 0.5882,
+            "selective_acc": 0.7818,
+            "selective_macro_f1": 0.7882
+        },
+        {
+            "shift_mode": "motion_defocus_blur",
+            "label_short": "Handheld\nBlur",
+            "full_acc": 0.7914,
+            "full_macro_f1": 0.7756,
+            "full_recall_deg3": 0.6471,
+            "mean_u": 0.0923,
+            "retained_coverage": 0.5027,
+            "selective_acc": 0.883,
+            "selective_macro_f1": 0.8772
+        },
+        {
+            "shift_mode": "messenger_jpeg",
+            "label_short": "Messenger\nJPEG",
+            "full_acc": 0.7433,
+            "full_macro_f1": 0.7346,
+            "full_recall_deg3": 0.7353,
+            "mean_u": 0.077,
+            "retained_coverage": 0.6471,
+            "selective_acc": 0.8182,
+            "selective_macro_f1": 0.8023
+        }
+    ],
+    "external_burn_validation": {
+        "mode": "labeled_external_cohort (e.g. BIP_US Hospital Spain)",
+        "n_images": 94,
+        "present_classes": [
+            1,
+            2
+        ],
+        "external_3class_accuracy": 0.5,
+        "external_deg2_vs_deg3_accuracy": 0.8298,
+        "external_recall_deg2": 0.5541,
+        "external_recall_deg3_full_thickness": 0.3,
+        "external_ece": 0.2072,
+        "external_mean_u": 0.0912,
+        "id_vs_external_shift_detected_ratio": 0.5106,
+        "selective_retained_ratio": 0.4894,
+        "selective_3class_accuracy": 0.5652
+    },
+    "failure_case_analysis": {
+        "total_misclassified": 37,
+        "caught_by_safety_gate_at_85cov": 18,
+        "safety_catch_rate_of_errors": 0.4865,
+        "confusion_pair_breakdown": {
+            "True Deg 2 -> Pred Deg 1": 14,
+            "True Deg 1 -> Pred Deg 2": 9,
+            "True Deg 3 -> Pred Deg 2": 6,
+            "True Deg 2 -> Pred Deg 3": 5,
+            "True Deg 3 -> Pred Deg 1": 2,
+            "True Deg 1 -> Pred Deg 3": 1
+        },
+        "gallery_path": "/content/skin-burn-analysis-system/outputs/figures/failure_cases_analysis_q1.png"
+    }
+}

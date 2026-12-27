@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .env
 venv/
 env/
@@ -10,6 +11,12 @@ data/splits/kfold/
 knowledge_base/chroma_db/*
 outputs/checkpoints/*
 outputs/figures/*
+!outputs/figures/augmentation_demo.png
+!outputs/figures/sam_mask_demo.png
+!outputs/figures/chart_*.png
+!outputs/figures/*_q1.png
+!outputs/figures/*summary*.json
+outputs/demo_test_images/
 outputs/web_uploads/*
 !outputs/web_uploads/.gitkeep
 outputs/reports/*
@@ -21,6 +28,7 @@ experiments/*
 *.zip
 *.db
 *.sqlite3
+~$*.docx
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
